@@ -365,14 +365,20 @@ function SlotCard({ slot, picked, onOpen }) {
   const filled = slot.multi ? (picked && picked.length > 0) : !!picked;
 
   let bodyIcon = "placement", title = "", sub = "";
+  let bodyItem = null;   // the picked option, so its photo renders when present
   if (slot.multi) {
     const n = (picked || []).reduce((s, x) => s + (x.qty || 1), 0);
     bodyIcon = slot.options[0]?.icon || "sfp";
+    // With one distinct part chosen, show its photo; with several, the count
+    // reads better than a single arbitrary thumbnail.
+    const distinct = picked || [];
+    if (distinct.length === 1) bodyItem = slot.options.find(o => o.pn === distinct[0].pn) || null;
     title = filled ? `${n} item${n > 1 ? "s" : ""}` : (hasOptions ? "None selected" : "—");
     sub = slot.label;
   } else if (filled) {
     const opt = slot.options.find(o => o.pn === picked);
     bodyIcon = opt?.icon || "psu";
+    bodyItem = opt || null;
     title = opt?.model || picked;
     sub = slot.label;
   } else {
@@ -391,9 +397,11 @@ function SlotCard({ slot, picked, onOpen }) {
                     alignItems: "center", justifyContent: "center", gap: 6,
                     cursor: hasOptions ? "pointer" : "default",
                     boxShadow: filled ? "0 4px 14px rgba(217,119,6,0.12)" : "0 1px 3px rgba(11,29,58,0.06)" }}>
-        {hasOptions || filled
-          ? <Icon name={bodyIcon} size={52} />
-          : <div style={{ opacity: 0.35 }}><Icon name={bodyIcon} size={44} /></div>}
+        {bodyItem
+          ? <ProductImage item={bodyItem} size={52} />
+          : (hasOptions || filled
+              ? <Icon name={bodyIcon} size={52} />
+              : <div style={{ opacity: 0.35 }}><Icon name={bodyIcon} size={44} /></div>)}
         <div style={{ fontWeight: 700, fontSize: 13, color: C.ink, textAlign: "center", lineHeight: 1.2 }}>
           {title}
         </div>
@@ -609,7 +617,7 @@ export default function App() {
     if (!device) return [];
     const row = (o, groupLabel, qty, slotKey) => {
       const unit = priceOf(o.pn);
-      return { name: `${o.model} — ${o.desc}`, pn: o.pn, datasheet: o.datasheet,
+      return { name: `${o.model} — ${o.desc}`, model: o.model, pn: o.pn, datasheet: o.datasheet,
                groupLabel, qty, slotKey, icon: o.icon,
                unitPrice: unit, lineTotal: unit == null ? null : unit * qty };
     };
@@ -772,7 +780,7 @@ export default function App() {
                     <tr key={r.pn + i} style={{ borderBottom: `1px solid ${C.bg}` }}>
                       <td style={{ padding: "10px 6px" }}>
                         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                          <span style={{ flexShrink: 0 }}><Icon name={r.icon || "node"} size={26} /></span>
+                          <span style={{ flexShrink: 0 }}><ProductImage item={r} size={26} /></span>
                           <span style={{ color: C.ink }}>{r.name}</span>
                         </div>
                       </td>
