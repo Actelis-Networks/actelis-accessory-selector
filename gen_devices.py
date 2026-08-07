@@ -126,6 +126,16 @@ for r in ws.iter_rows(min_row=2, values_only=True):
     family, form, icon = CAT_META[cat]
     model = clean_model(str(r[2]).strip() if r[2] else pn, cat)
     spec = re.sub(r'\s+', ' ', str(r[3]).strip()) if r[3] else ''
+    # Drop the boilerplate reminder that SFPs are ordered separately — the tool
+    # already offers SFPs as their own step, so it's redundant noise. The source
+    # data truncates this sentence inconsistently ("(refer to Type C products)",
+    # "(refer to Typ.", "(ref.", or nothing), so match from "SFP should be
+    # ordered separately" to the end of the string. This is anchored to that
+    # exact opener so unrelated sentences (e.g. the GL901CS SFP note) are safe.
+    spec = re.sub(r',?\.?\s*SFP should be ordered separately.*$', '',
+                  spec, flags=re.IGNORECASE).strip().rstrip(' .,;')
+    if spec:
+        spec += '' if spec.endswith('.') else '.'
 
     devices.append({
         "pn": pn,

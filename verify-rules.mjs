@@ -100,6 +100,8 @@ t("no duplicate model names",
   new Set(DEVICES.map((d) => d.model)).size === DEVICES.length);
 t("every device has a model and a category",
   DEVICES.every((d) => d.model && d.model.length > 1 && d.cat));
+t("no spec contains the 'order SFP separately (Type C)' boilerplate",
+  DEVICES.every((d) => !/ordered separately \(refer to Type/i.test(d.spec || "")));
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

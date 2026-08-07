@@ -298,7 +298,7 @@ function DeviceDetail({ device, onClose, onChange }) {
         </div>
 
         <div style={{ fontSize: 14.5, color: C.ink, lineHeight: 1.55, marginBottom: 16 }}>
-          {device.desc}
+          {device.spec || device.desc}
         </div>
 
         <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13.5 }}>
