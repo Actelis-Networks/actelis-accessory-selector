@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { act } from "react";
 import App from "./src/App.jsx";
 import { priceOf } from "./src/catalog.js";
+import * as exportsMod from "./src/exports.js";
 
 const root = createRoot(document.getElementById("root"));
 let pass = 0, fail = 0;
@@ -103,5 +104,32 @@ if (rows2.length === 2) {
     qtyInputs()[0].value === "3");
 }
 
-console.log(`\n${pass} passed, ${fail} failed`);
-if (fail) process.exitCode = 1;
+// ── Quote PDF: Site Name comes from the project label ─────────────────────
+// exportBomPdf is async (it awaits the logo). Run the assertions after it
+// resolves, then print the final tally.
+console.log("\nQuote PDF export");
+const pdfRows = [
+  { descFull: "GL5010-8J2F; test switch.", name: "GL5010-8J2F — x", pn: "506R61252",
+    qty: 1, groupLabel: "Device", unitPrice: 793, lineTotal: 793 },
+];
+let pdfDoc = null;
+Promise.resolve(
+  exportsMod.exportBomPdf({
+    device: { model: "GL5010-8J2F", desc: "x" }, rows: pdfRows,
+    region: "North America (NA)", projectLabel: "Alaska Test Site",
+    __capture: (d) => { pdfDoc = d; },
+  })
+).catch((e) => console.log("  export threw:", e && e.message)).then(() => {
+  const text = pdfDoc
+    ? [...pdfDoc.output().matchAll(/\(((?:[^()\\]|\\.)*)\)\s*Tj/g)]
+        .map((m) => m[1].replace(/\\(.)/g, "$1")).join(" ")
+    : "";
+  t("a PDF was produced", !!pdfDoc);
+  t("Site Name label present", /Site Name:/.test(text));
+  t("Site Name uses the project label", /Alaska Test Site/.test(text));
+  t("quote table columns present", /Part Number/.test(text) && /Total Price/.test(text));
+  t("totals line present", /Total Price Excluding Services/.test(text));
+
+  console.log(`\n${pass} passed, ${fail} failed`);
+  if (fail) process.exitCode = 1;
+});

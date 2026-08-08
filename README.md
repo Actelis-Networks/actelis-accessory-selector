@@ -111,6 +111,16 @@ rules, PSU pools, craft cables, mounting). Run it after regenerating `ari.js` or
 touching the engine. A failure means the web tool and the Access tool would
 quote differently.
 
+### Exported quote
+
+The PDF and Excel exports follow the Actelis quote-report layout: logo and
+company block, a quotation/date grid, then the parts table with full
+descriptions and the running total. The **Site Name** field is filled from the
+configurator's "Project label" input, so whatever the customer types there
+appears on the quote. Descriptions come from the price list verbatim (the
+`DESCRIPTIONS` map in catalog.js), so each line reads the same as the Access
+tool's quote.
+
 ### Coverage caveat
 
 23 of the 39 devices are backed by AutoRepeaterInfo. The newer G.hn lines —

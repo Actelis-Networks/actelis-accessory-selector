@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useCallback, useEffect } from "react";
 import {
-  DEVICES, CATEGORIES, buildSlots, priceOf, fmtUsd,
+  DEVICES, CATEGORIES, buildSlots, priceOf, fmtUsd, descriptionOf,
 } from "./catalog.js";
 import Icon from "./Icon.jsx";
 import { exportBomPdf, exportBomExcel, copyBom } from "./exports.js";
@@ -617,7 +617,13 @@ export default function App() {
     if (!device) return [];
     const row = (o, groupLabel, qty, slotKey) => {
       const unit = priceOf(o.pn);
-      return { name: `${o.model} — ${o.desc}`, model: o.model, pn: o.pn, datasheet: o.datasheet,
+      // descFull is the complete price-list description for the quote PDF (falls
+      // back to the device spec, then the compact desc); name is the on-screen
+      // "model — summary".
+      const full = descriptionOf(o.pn)
+        || (o.spec ? `${o.model} — ${o.spec}` : `${o.model} — ${o.desc}`);
+      return { name: `${o.model} — ${o.desc}`, descFull: full, model: o.model,
+               pn: o.pn, datasheet: o.datasheet,
                groupLabel, qty, slotKey, icon: o.icon,
                unitPrice: unit, lineTotal: unit == null ? null : unit * qty };
     };

@@ -45,6 +45,9 @@ for (const k of ["window", "document", "navigator", "HTMLElement", "Element",
                  "Node", "Event", "MouseEvent", "self"]) {
   global[k] = k === "window" || k === "self" ? dom.window : dom.window[k];
 }
+// jsdom never fires load/error for remote images, which would hang the PDF
+// export's logo fetch. Stub Image to error on next tick so it uses its text logo.
+global.Image = class { set src(v) { setTimeout(() => this.onerror && this.onerror(), 0); } };
 global.IS_REACT_ACT_ENVIRONMENT = true;
 
 try {

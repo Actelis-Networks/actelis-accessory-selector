@@ -3,7 +3,12 @@
 //  Mirrors the styling conventions of the Actelis Price Tool.
 // ════════════════════════════════════════════════════════════════════════════
 import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
+import autoTableImport from "jspdf-autotable";
+// jspdf-autotable's default export is the callable under Vite, but some bundlers
+// wrap the CJS module so the callable lands on `.default`. Resolve both.
+const autoTable = typeof autoTableImport === "function"
+  ? autoTableImport
+  : (autoTableImport && autoTableImport.default) || autoTableImport;
 
 const NAVY   = [11, 29, 58];
 const AMBER  = [217, 119, 6];
@@ -44,84 +49,132 @@ async function logoPng() {
 }
 
 // ─── PDF ─────────────────────────────────────────────────────────────────────
-export async function exportBomPdf({ device, rows, region, projectLabel }) {
+// Mirrors the layout of the Actelis Price Tool's QuoteReport (Letter): logo +
+// company block, a quotation/date info grid, "Site Name:" taken from the
+// configurator's project label, then the parts table with full descriptions and
+// the running totals.
+export async function exportBomPdf({ device, rows, region, projectLabel, __capture }) {
   const doc = new jsPDF({ unit: "mm", format: "letter" });
   const W = doc.internal.pageSize.getWidth();
-  let y = 14;
+  const L = 15, R = W - 15;
+  let y = 16;
 
+  // ── Header: logo left, company address right ──────────────────────────────
   const logo = await logoPng();
   if (logo) {
-    const h = 12, w = (logo.w / logo.h) * h;
-    doc.addImage(logo.data, "PNG", 12, y, w, h);
+    const h = 14, w = (logo.w / logo.h) * h;
+    doc.addImage(logo.data, "PNG", L, y, w, h);
   } else {
-    doc.setFont("helvetica", "bold").setFontSize(16).setTextColor(...NAVY);
-    doc.text("ACTELIS", 12, y + 8);
+    doc.setFont("helvetica", "bold").setFontSize(18).setTextColor(...NAVY);
+    doc.text("ACTELIS", L, y + 9);
   }
-  doc.setFont("helvetica", "normal").setFontSize(8).setTextColor(...MUTED);
-  doc.text("Actelis Networks, Inc.", W - 12, y + 3, { align: "right" });
-  doc.text("710 Lakeway Drive, Ste 200", W - 12, y + 7, { align: "right" });
-  doc.text("Sunnyvale, CA 94085", W - 12, y + 11, { align: "right" });
+  doc.setFont("helvetica", "normal").setFontSize(9).setTextColor(40, 40, 40);
+  const addr = ["Actelis", "710 Lakeway Drive, Ste 200", "Sunnyvale, CA 94085",
+                "P: 1-866-638-4931"];
+  let ay = y + 2;
+  for (const line of addr) { doc.text(line, L + 62, ay); ay += 4.5; }
 
-  y += 20;
-  doc.setDrawColor(...AMBER).setLineWidth(0.6).line(12, y, W - 12, y);
-  y += 8;
+  y += 24;
 
-  doc.setFont("helvetica", "bold").setFontSize(15).setTextColor(...NAVY);
-  doc.text("Bill of Materials", 12, y);
+  // ── Info grid: quotation / customer on the left, dates on the right ───────
+  const today = new Date();
+  const valid = new Date(today); valid.setDate(valid.getDate() + 90);
+  const fmt = (d) => d.toLocaleDateString("en-US", { month: "numeric", day: "numeric", year: "numeric" });
+  const quoteNo = `AAS-${today.getFullYear()}${String(today.getMonth() + 1).padStart(2, "0")}${String(today.getDate()).padStart(2, "0")}`;
+
+  const labelVal = (label, val, x, yy, labelW) => {
+    doc.setFont("helvetica", "bold").setFontSize(9).setTextColor(...NAVY);
+    doc.text(label, x, yy);
+    doc.setFont("helvetica", "normal").setTextColor(40, 40, 40);
+    doc.text(String(val || ""), x + labelW, yy);
+  };
+
+  const gy = y;
+  labelVal("Quotation #:", quoteNo, L, gy, 24);
+  labelVal("Project:", projectLabel || "—", L, gy + 5.5, 24);
+  labelVal("Date:", fmt(today), R - 60, gy, 30);
+  labelVal("Quote Valid Until:", fmt(valid), R - 60, gy + 5.5, 30);
+  labelVal("Payment Terms:", "Net 30 days", R - 60, gy + 11, 30);
+  labelVal("Shipping Terms:", "FOB", R - 60, gy + 16.5, 30);
+
+  y = gy + 24;
+  doc.setDrawColor(...NAVY).setLineWidth(0.6).line(L, y, R, y);
   y += 7;
-  doc.setFont("helvetica", "normal").setFontSize(9).setTextColor(60, 60, 60);
-  doc.text(`Device:  ${device?.model || "—"}   (${device?.desc || ""})`, 12, y); y += 5;
-  const meta = [];
-  if (region) meta.push(`Region: ${region}`);
-  if (projectLabel) meta.push(`Project: ${projectLabel}`);
-  if (meta.length) { doc.text(meta.join("     "), 12, y); y += 5; }
-  y += 2;
 
+  // ── Site name (from the configurator's project label) ─────────────────────
+  doc.setFont("helvetica", "bold").setFontSize(10).setTextColor(...NAVY);
+  doc.text("Site Name: ", L, y);
+  const siteLabelW = doc.getTextWidth("Site Name: ");
+  doc.setFont("helvetica", "normal").setTextColor(40, 40, 40);
+  doc.text(projectLabel || "—", L + siteLabelW, y);
+  y += 5;
+
+  // ── Parts table ───────────────────────────────────────────────────────────
+  // Description carries the full spec, as in the Actelis quote — not a terse name.
   autoTable(doc, {
     startY: y,
-    head: [["#", "Name", "Group", "Qty", "Part number", "List price", "Total"]],
+    head: [["Part Number", "Description", "Unit Price", "Qty", "Total Price"]],
     body: [
-      ...rows.map((r, i) => [
-        String(i + 1), r.name, r.groupLabel, String(r.qty || 1), r.pn,
-        usd(r.unitPrice), usd(r.lineTotal),
+      ...rows.map((r) => [
+        r.pn,
+        r.descFull || r.name,
+        usd(r.unitPrice),
+        String(r.qty || 1),
+        usd(r.lineTotal),
       ]),
       [
-        { content: "Estimated list total", colSpan: 6,
-          styles: { halign: "right", fontStyle: "bold", textColor: NAVY } },
-        { content: usd(sumOf(rows)), styles: { halign: "right", fontStyle: "bold", textColor: NAVY } },
+        { content: "Total Price Excluding Services/Warranty", colSpan: 4,
+          styles: { halign: "right", fontStyle: "bold", textColor: NAVY, fontSize: 10 } },
+        { content: usd(sumOf(rows)),
+          styles: { halign: "right", fontStyle: "bold", textColor: NAVY, fontSize: 10 } },
       ],
     ],
-    theme: "grid",
-    styles: { font: "helvetica", fontSize: 9, cellPadding: 2.4, textColor: [30, 30, 30] },
-    headStyles: { fillColor: NAVY, textColor: [255, 255, 255], fontStyle: "bold", fontSize: 9 },
+    theme: "plain",
+    styles: { font: "helvetica", fontSize: 8.5, cellPadding: { top: 2, bottom: 2, left: 2, right: 2 },
+              textColor: [40, 40, 40], lineColor: BORDER, lineWidth: 0, valign: "top" },
+    headStyles: { fillColor: [238, 240, 244], textColor: NAVY, fontStyle: "bold", fontSize: 9,
+                  lineColor: NAVY, lineWidth: { bottom: 0.4 } },
+    bodyStyles: { lineColor: [225, 228, 233], lineWidth: { bottom: 0.2 } },
     columnStyles: {
-      0: { cellWidth: 8, halign: "center" },
-      3: { cellWidth: 11, halign: "center" },
-      4: { cellWidth: 26 },
-      5: { cellWidth: 20, halign: "right" },
-      6: { cellWidth: 20, halign: "right" },
+      0: { cellWidth: 26 },
+      1: { cellWidth: "auto" },
+      2: { cellWidth: 24, halign: "right" },
+      3: { cellWidth: 14, halign: "center" },
+      4: { cellWidth: 26, halign: "right" },
     },
-    alternateRowStyles: { fillColor: [246, 248, 251] },
-    margin: { left: 12, right: 12 },
+    margin: { left: L, right: 15 },
+    didParseCell: (data) => {
+      // The totals row: line above, no line below, roomier.
+      if (data.row.index === rows.length) {
+        data.cell.styles.lineWidth = { top: 0.4 };
+        data.cell.styles.lineColor = NAVY;
+        data.cell.styles.cellPadding = { top: 3, bottom: 3, left: 2, right: 2 };
+      }
+    },
   });
 
-  let fy = doc.lastAutoTable.finalY + 5;
-  const unpriced = rows.filter(r => r.lineTotal == null).length;
+  let fy = doc.lastAutoTable.finalY + 6;
+  const unpriced = rows.filter((r) => r.lineTotal == null).length;
   doc.setFont("helvetica", "italic").setFontSize(7.5).setTextColor(...MUTED);
   doc.text(
-    "List prices in USD, excluding tax, freight and any regional adjustment. Indicative only — not a quotation."
+    "List prices in USD, excluding tax, freight and any regional adjustment. Indicative only — not a quotation. "
+    + "Software and specialised accessories (e.g. CWDM, external powering) must be configured separately."
     + (unpriced ? ` ${unpriced} line(s) not on the price list are excluded from the total.` : ""),
-    12, fy, { maxWidth: W - 24 }
+    L, fy, { maxWidth: R - L }
   );
 
+  // ── Footer ────────────────────────────────────────────────────────────────
   const H = doc.internal.pageSize.getHeight();
-  doc.setDrawColor(...BORDER).setLineWidth(0.3).line(12, H - 12, W - 12, H - 12);
+  doc.setDrawColor(...BORDER).setLineWidth(0.3).line(L, H - 14, R, H - 14);
   doc.setFont("helvetica", "normal").setFontSize(7).setTextColor(...MUTED);
-  doc.text(today(), 12, H - 7);
-  doc.text("Generated with the Actelis Accessory Selector", W - 12, H - 7, { align: "right" });
+  doc.text(today.toLocaleDateString("en-US",
+    { weekday: "long", year: "numeric", month: "long", day: "numeric" }), L, H - 9);
+  doc.text("All prices are in USD", W / 2, H - 9, { align: "center" });
+  doc.text("Generated with the Actelis Accessory Selector", R, H - 9, { align: "right" });
 
-  const safe = (device?.model || "device").replace(/[^\w.-]+/g, "_");
-  doc.save(`Actelis_BOM_${safe}.pdf`);
+  const safe = (projectLabel || device?.model || "quote").replace(/[^\w.-]+/g, "_");
+  if (__capture) { __capture(doc); return; }   // test hook — skip the browser save
+  doc.save(`Actelis_Quote_${safe}.pdf`);
 }
 
 // ─── Excel (SheetJS lazy-loaded from CDN, same as the price tool) ────────────
@@ -138,37 +191,35 @@ export async function exportBomExcel({ device, rows, region, projectLabel }) {
   const wb = XL.utils.book_new();
   const unpriced = rows.filter(r => r.lineTotal == null).length;
   const aoa = [
-    ["Actelis Networks, Inc. — Bill of Materials"],
-    [`Device`, device?.model || "", device?.desc || ""],
-    [`Region`, region || ""],
-    projectLabel ? ["Project", projectLabel] : [],
+    ["Actelis — Bill of Materials"],
+    ["Site Name", projectLabel || ""],
+    ["Region", region || ""],
     [],
-    ["#", "Name", "Group", "Qty", "Part number", "List price (USD)", "Total (USD)", "Datasheet"],
+    ["Part Number", "Description", "Unit Price (USD)", "Qty", "Total Price (USD)"],
     // Prices go in as real numbers (null when unpriced) so the sheet stays live.
-    ...rows.map((r, i) => [i + 1, r.name, r.groupLabel, r.qty || 1, r.pn,
-                           r.unitPrice == null ? null : r.unitPrice,
-                           r.lineTotal == null ? null : r.lineTotal,
-                           r.datasheet || ""]),
+    ...rows.map((r) => [r.pn, r.descFull || r.name,
+                        r.unitPrice == null ? null : r.unitPrice,
+                        r.qty || 1,
+                        r.lineTotal == null ? null : r.lineTotal]),
     [],
-    ["", "", "", "", "Estimated list total", null, sumOf(rows), ""],
+    ["", "", "", "Total Price Excluding Services/Warranty", sumOf(rows)],
     [],
     ["List prices in USD, excluding tax, freight and any regional adjustment. Indicative only — not a quotation."],
     ...(unpriced ? [[`${unpriced} line(s) are not on the price list and are excluded from the total.`]] : []),
   ];
   const ws = XL.utils.aoa_to_sheet(aoa);
-  ws["!cols"] = [{ wch: 4 }, { wch: 46 }, { wch: 18 }, { wch: 5 }, { wch: 16 },
-                 { wch: 15 }, { wch: 13 }, { wch: 50 }];
-  // Currency formatting on the two money columns (F and G), data rows onward.
-  const first = 7, last = 6 + rows.length;
+  ws["!cols"] = [{ wch: 16 }, { wch: 72 }, { wch: 16 }, { wch: 6 }, { wch: 16 }];
+  // Currency formatting on the price columns (C and E), data rows onward.
+  const first = 6, last = 5 + rows.length;
   for (let R = first; R <= last + 2; R++) {
-    for (const col of ["F", "G"]) {
+    for (const col of ["C", "E"]) {
       const cell = ws[`${col}${R}`];
-      if (cell && typeof cell.v === "number") { cell.t = "n"; cell.z = '"$"#,##0'; }
+      if (cell && typeof cell.v === "number") { cell.t = "n"; cell.z = '"$"#,##0.00'; }
     }
   }
   XL.utils.book_append_sheet(wb, ws, "BOM");
-  const safe = (device?.model || "device").replace(/[^\w.-]+/g, "_");
-  XL.writeFile(wb, `Actelis_BOM_${safe}.xlsx`);
+  const safe = (projectLabel || device?.model || "quote").replace(/[^\w.-]+/g, "_");
+  XL.writeFile(wb, `Actelis_Quote_${safe}.xlsx`);
 }
 
 // ─── Clipboard (tab-separated, pastes cleanly into Excel/Sheets) ─────────────
