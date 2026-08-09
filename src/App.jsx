@@ -575,7 +575,7 @@ export default function App() {
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  const slots = useMemo(() => buildSlots(device), [device]);
+  const slots = useMemo(() => buildSlots(device, sel), [device, sel]);
 
   const pickDevice = (d) => {
     setDevice(d);

@@ -71,6 +71,10 @@ POOL_TYPES = [
     'Craft Cable', 'Craft Cable ML600D', 'Craft Cable ML600D New',
     'Craft Cable ML600DT', 'Craft ML5xx',
     'PTMP Alarm',
+    # Chassis cards and their MDF cables. The DF/EF cable families are keyed by
+    # the MLU model; NA uses the US-length variants.
+    'SDU', 'MLU',
+    'MLU-32DF Cable US', 'MLU-64DF Cable US', 'MLU-32EF Cable US',
 ]
 pools = {}
 for t in POOL_TYPES:
@@ -87,6 +91,7 @@ for t in POOL_TYPES:
             'desc': s(d['Description']),
             'pairs': num(d['NumPairs']),
             'sfpInfo': s(d['SFP Info']),
+            'sfpQty': num(d['SFP Qty/Mode']),
             'mode': s(d['SFP Qty/Mode']) if s(d['SFP Qty/Mode']) in ('SM', 'MM') else None,
             'oem': s(d['OEM']),
         })

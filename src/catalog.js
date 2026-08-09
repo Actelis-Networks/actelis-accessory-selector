@@ -1161,7 +1161,72 @@ const opt = (o, group, icon) => ({
   group, icon, datasheet: datasheetOf(o.pn) || DS_PRODUCTS,
 });
 
-export function buildSlots(device) {
+// SDU/MLU/cable rows in AutoRepeaterInfo carry the model name ("MLU-32DF") in
+// their Description, so surface that as the title and the price-list full
+// description (when present) as the subtitle — the opposite of a spec-style row.
+const optCard = (o, group, icon) => ({
+  pn: o.pn, model: o.desc || o.pn,
+  desc: (descriptionOf(o.pn) || "").replace(/^[^;]*;\s*/, "") || "",
+  group, icon, datasheet: datasheetOf(o.pn) || DS_PRODUCTS,
+});
+
+// ── Chassis (shelf) configuration ────────────────────────────────────────────
+// Ported from the wizard's CO_Model_AfterUpdate chassis branch. A shelf is built
+// from an SDU (management card), one or more MLU line cards, and the MDF cable
+// that matches the chosen MLU. Slot counts come from the wizard's MLUQty
+// rowsources: CHS-200 = 2 slots, CHS-2000/2000B = 4.
+function buildChassisSlots(device, sel = {}) {
+  const is2000 = /2000/.test(device.model || "");
+  const mluSlots = is2000 ? 4 : 2;
+
+  // Wizard SDU rule: CHS-200 offers the SDU-45x family; the larger shelf offers
+  // the full SDU list.
+  const sdu = is2000
+    ? (POOL.SDU || [])
+    : (POOL.SDU || []).filter(o => /SDU-45/.test(o.desc || ""));
+
+  // Wizard MLU rule: exclude the rear-access "…DR"/"MLU-32ER" variants on these
+  // front-access shelves (the tool defaults to the DF/EF front cards).
+  const mlu = (POOL.MLU || []).filter(o => !/-32ER\b/.test(o.desc || ""));
+
+  const slots = [
+    { key: "sdu", label: "SDU (management)", multi: false,
+      options: sdu.map(o => optCard(o, "SDU", "card")),
+      note: "One Service Dispatch Unit per shelf." },
+    { key: "mlu", label: "MLU line cards", multi: true, maxQty: mluSlots,
+      options: mlu.map(o => optCard(o, "MLU", "card")),
+      note: `Up to ${mluSlots} line cards in this shelf.` },
+  ];
+
+  // The MDF cable depends on which MLU is chosen, so it only appears once one is
+  // picked. A 32EF card takes two cables per card; the others take one.
+  const picked = sel.mlu || [];
+  const mluDesc = picked.length
+    ? (mlu.find(o => o.pn === picked[0].pn) || {}).desc
+    : null;
+  if (mluDesc) {
+    const { pool, perCard } = chassisCablesFor(mluDesc);
+    if (pool.length) {
+      slots.push({ key: "chassiscable", label: "MDF cable", multi: true,
+        options: pool.map(o => optCard(o, "MDF cable", "cable")),
+        note: perCard > 1 ? "Two cables per line card." : "One cable per line card." });
+    }
+  }
+
+  return slots;
+}
+
+// The MDF cable family for a chosen MLU card. Wizard rule (per MLU Description):
+//   MLU-32EF → the 32EF cable, two per card · MLU-64Dx → the 64DF cable
+//   everything else → the 32DF cable. NA uses the US-length variants.
+export function chassisCablesFor(mluDesc) {
+  const d = mluDesc || "";
+  if (/MLU-32EF/.test(d)) return { pool: POOL["MLU-32EF Cable US"] || [], perCard: 2 };
+  if (/64/.test(d))       return { pool: POOL["MLU-64DF Cable US"] || [], perCard: 1 };
+  return { pool: POOL["MLU-32DF Cable US"] || [], perCard: 1 };
+}
+
+export function buildSlots(device, sel = {}) {
   if (!device) return [];
   const a = attrsOf(device.pn);
   const slots = [];
@@ -1169,6 +1234,10 @@ export function buildSlots(device) {
   // Devices the Access wizard never covered (the newer G.hn lines) fall back
   // to the legacy tags. Flag it rather than implying the same authority.
   if (!a) return buildSlotsLegacy(device);
+
+  // A shelf is configured by its cards, not by the accessory chain a standalone
+  // unit uses. Hand off to the chassis builder.
+  if (device.form === "chassis") return buildChassisSlots(device, sel);
 
   // ── POWER ────────────────────────────────────────────────────────────────
   const { pool: psus, note: pnote } = powerPoolFor(a);

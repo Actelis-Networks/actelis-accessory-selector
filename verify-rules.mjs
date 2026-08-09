@@ -103,5 +103,24 @@ t("every device has a model and a category",
 t("no spec contains the 'order SFP separately (Type C)' boilerplate",
   DEVICES.every((d) => !/ordered separately \(refer to Type/i.test(d.spec || "")));
 
+group("Chassis (shelf) configuration");
+// CHS-200 (502R20230) and CHS-2000B (502R02110) must offer SDU + MLU cards,
+// not the standalone accessory chain, and the MDF cable must follow the MLU.
+const chsSlots = (pn, sel) => buildSlots(get(pn), sel).map((s) => s.key);
+t("CHS-200 offers SDU and MLU slots",
+  ["sdu", "mlu"].every((k) => chsSlots("502R20230", {}).includes(k)));
+t("CHS-200 does not offer standalone mounting/optics",
+  !chsSlots("502R20230", {}).some((k) => ["mount", "optics", "cabling", "craft"].includes(k)));
+t("CHS-200 caps MLU at 2 slots",
+  buildSlots(get("502R20230"), {}).find((s) => s.key === "mlu").maxQty === 2);
+t("CHS-2000B caps MLU at 4 slots",
+  buildSlots(get("502R02110"), {}).find((s) => s.key === "mlu").maxQty === 4);
+t("MDF cable slot appears only after an MLU is picked",
+  !chsSlots("502R02110", {}).includes("chassiscable")
+  && chsSlots("502R02110", { mlu: [{ pn: "503R20132", qty: 1 }] }).includes("chassiscable"));
+t("every SDU and MLU card is priced",
+  buildSlots(get("502R02110"), {}).filter((s) => ["sdu", "mlu"].includes(s.key))
+    .every((s) => s.options.every((o) => priceOf(o.pn) != null)));
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

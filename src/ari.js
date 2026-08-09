@@ -2614,6 +2614,7 @@ export const POOL = {
       "desc": "1000Base-LX  Single Mode (10km)",
       "pairs": null,
       "sfpInfo": "1000",
+      "sfpQty": null,
       "mode": "SM",
       "oem": null
     },
@@ -2622,6 +2623,7 @@ export const POOL = {
       "desc": "1000Base-SX Multi Mode (500m)",
       "pairs": null,
       "sfpInfo": "1000",
+      "sfpQty": null,
       "mode": "MM",
       "oem": null
     },
@@ -2630,6 +2632,7 @@ export const POOL = {
       "desc": "100Base-FX Multi Mode (2km)",
       "pairs": null,
       "sfpInfo": "100",
+      "sfpQty": null,
       "mode": "MM",
       "oem": null
     },
@@ -2638,6 +2641,7 @@ export const POOL = {
       "desc": "100Base-FX Single Mode (15km)",
       "pairs": null,
       "sfpInfo": "100",
+      "sfpQty": null,
       "mode": "SM",
       "oem": null
     },
@@ -2646,6 +2650,7 @@ export const POOL = {
       "desc": "1000Base-T (Copper Converter - 100m)",
       "pairs": null,
       "sfpInfo": "1000",
+      "sfpQty": null,
       "mode": null,
       "oem": null
     },
@@ -2654,6 +2659,7 @@ export const POOL = {
       "desc": "CSFP 1610nm, GbE, 80km",
       "pairs": null,
       "sfpInfo": "1000",
+      "sfpQty": null,
       "mode": null,
       "oem": null
     },
@@ -2662,6 +2668,7 @@ export const POOL = {
       "desc": "CSFP 1550nm, GbE, 80km",
       "pairs": null,
       "sfpInfo": "1000",
+      "sfpQty": null,
       "mode": null,
       "oem": null
     },
@@ -2670,6 +2677,7 @@ export const POOL = {
       "desc": "CSFP 1570nm, GbE, 80km",
       "pairs": null,
       "sfpInfo": "1000",
+      "sfpQty": null,
       "mode": null,
       "oem": null
     },
@@ -2678,6 +2686,7 @@ export const POOL = {
       "desc": "CSFP 1530nm, GbE, 80km",
       "pairs": null,
       "sfpInfo": "1000",
+      "sfpQty": null,
       "mode": null,
       "oem": null
     },
@@ -2686,6 +2695,7 @@ export const POOL = {
       "desc": "CSFP 1510nm, GbE, 80km",
       "pairs": null,
       "sfpInfo": "1000",
+      "sfpQty": null,
       "mode": null,
       "oem": null
     },
@@ -2694,6 +2704,7 @@ export const POOL = {
       "desc": "1000Base-IR Single Mode (40km)",
       "pairs": null,
       "sfpInfo": "1000",
+      "sfpQty": null,
       "mode": "SM",
       "oem": null
     },
@@ -2702,6 +2713,7 @@ export const POOL = {
       "desc": "CSFP 1610nm, GbE, 120Km",
       "pairs": null,
       "sfpInfo": "1000",
+      "sfpQty": null,
       "mode": null,
       "oem": null
     },
@@ -2710,6 +2722,7 @@ export const POOL = {
       "desc": "T3/E3 over Ethernet SFP",
       "pairs": null,
       "sfpInfo": "100",
+      "sfpQty": null,
       "mode": null,
       "oem": null
     },
@@ -2718,6 +2731,7 @@ export const POOL = {
       "desc": "2500Base-FX Single Mode (30km)",
       "pairs": null,
       "sfpInfo": "2500",
+      "sfpQty": null,
       "mode": "SM",
       "oem": null
     },
@@ -2726,6 +2740,7 @@ export const POOL = {
       "desc": "2500Base-FX Multi Mode (500m)",
       "pairs": null,
       "sfpInfo": "2500",
+      "sfpQty": null,
       "mode": "MM",
       "oem": null
     },
@@ -2734,6 +2749,7 @@ export const POOL = {
       "desc": "BiDi FE SM TX=1310nm/RX=1550nm (20Km)",
       "pairs": 0,
       "sfpInfo": "100",
+      "sfpQty": null,
       "mode": "SM",
       "oem": null
     },
@@ -2742,6 +2758,7 @@ export const POOL = {
       "desc": "BiDi FE SM TX=1550nm/RX=1310nm (20Km)",
       "pairs": 0,
       "sfpInfo": "100",
+      "sfpQty": null,
       "mode": "SM",
       "oem": null
     },
@@ -2750,6 +2767,7 @@ export const POOL = {
       "desc": "BiDi GE SM TX=1310nm/RX=1550nm (3Km)",
       "pairs": 0,
       "sfpInfo": "1000",
+      "sfpQty": null,
       "mode": "SM",
       "oem": null
     },
@@ -2758,6 +2776,7 @@ export const POOL = {
       "desc": "BiDi GE SM TX=1550nm/RX=1310nm (3Km)",
       "pairs": 0,
       "sfpInfo": "1000",
+      "sfpQty": null,
       "mode": "SM",
       "oem": null
     },
@@ -2766,6 +2785,7 @@ export const POOL = {
       "desc": "BiDi FE MM TX=1310nm/RX=1550nm (2km)",
       "pairs": 0,
       "sfpInfo": "100",
+      "sfpQty": null,
       "mode": "MM",
       "oem": null
     },
@@ -2774,6 +2794,7 @@ export const POOL = {
       "desc": "BiDi FE MM TX=1550nm/RX=1310nm (2km)",
       "pairs": 0,
       "sfpInfo": "100",
+      "sfpQty": null,
       "mode": "MM",
       "oem": null
     },
@@ -2782,6 +2803,7 @@ export const POOL = {
       "desc": "BiDi GE SM CWDM TX=1310nm/RX=1490nm (40Km)",
       "pairs": 0,
       "sfpInfo": "1000",
+      "sfpQty": null,
       "mode": "SM",
       "oem": null
     },
@@ -2790,6 +2812,7 @@ export const POOL = {
       "desc": "BiDi GE SM CWDM TX=1490nm/RX=1310nm (40Km)",
       "pairs": 0,
       "sfpInfo": "1000",
+      "sfpQty": null,
       "mode": "SM",
       "oem": null
     },
@@ -2798,6 +2821,7 @@ export const POOL = {
       "desc": "BiDi GE SM CWDM TX=1310nm/RX=1490nm (20Km)",
       "pairs": 0,
       "sfpInfo": "1000",
+      "sfpQty": null,
       "mode": "SM",
       "oem": null
     },
@@ -2806,6 +2830,7 @@ export const POOL = {
       "desc": "BiDi GE SM CWDM TX=1490nm/RX=1310nm (20Km)",
       "pairs": 0,
       "sfpInfo": "1000",
+      "sfpQty": null,
       "mode": "SM",
       "oem": null
     },
@@ -2814,6 +2839,7 @@ export const POOL = {
       "desc": "Ethernet over T3 SFP module, 1000Base-FX - version 3.0",
       "pairs": 0,
       "sfpInfo": "1000",
+      "sfpQty": null,
       "mode": null,
       "oem": null
     },
@@ -2822,6 +2848,7 @@ export const POOL = {
       "desc": "Ethernet over T3 SFP module, 100Base-FX - version 3.0",
       "pairs": 0,
       "sfpInfo": "100",
+      "sfpQty": null,
       "mode": null,
       "oem": null
     },
@@ -2830,6 +2857,7 @@ export const POOL = {
       "desc": "100Base-FX SM hardened (10km)",
       "pairs": 0,
       "sfpInfo": "100",
+      "sfpQty": null,
       "mode": "SM",
       "oem": null
     },
@@ -2838,6 +2866,7 @@ export const POOL = {
       "desc": "1000Base-LX SM hardened (10km)",
       "pairs": 0,
       "sfpInfo": "1000",
+      "sfpQty": null,
       "mode": "SM",
       "oem": null
     },
@@ -2846,6 +2875,7 @@ export const POOL = {
       "desc": "1000Base-FX SM 1310nm hardened (40Km)",
       "pairs": 0,
       "sfpInfo": "1000",
+      "sfpQty": null,
       "mode": "SM",
       "oem": null
     },
@@ -2854,6 +2884,7 @@ export const POOL = {
       "desc": "CSFP 1470nm, GbE, 80km",
       "pairs": 0,
       "sfpInfo": "1000",
+      "sfpQty": null,
       "mode": null,
       "oem": null
     },
@@ -2862,6 +2893,7 @@ export const POOL = {
       "desc": "CSFP 1490nm, GbE, 80km",
       "pairs": 0,
       "sfpInfo": "1000",
+      "sfpQty": null,
       "mode": null,
       "oem": null
     },
@@ -2870,6 +2902,7 @@ export const POOL = {
       "desc": "CSFP 1590nm, GbE, 80km",
       "pairs": 0,
       "sfpInfo": "1000",
+      "sfpQty": null,
       "mode": null,
       "oem": null
     },
@@ -2878,6 +2911,7 @@ export const POOL = {
       "desc": "100/1000Base-T SFP",
       "pairs": 0,
       "sfpInfo": "100",
+      "sfpQty": null,
       "mode": null,
       "oem": null
     },
@@ -2886,6 +2920,7 @@ export const POOL = {
       "desc": "10G BASE-LR SFP+ Module (10Km)",
       "pairs": 0,
       "sfpInfo": "10GE",
+      "sfpQty": null,
       "mode": "SM",
       "oem": null
     },
@@ -2894,6 +2929,7 @@ export const POOL = {
       "desc": "10G BASE-LR SFP+ Module (40Km)",
       "pairs": 0,
       "sfpInfo": "10GE",
+      "sfpQty": null,
       "mode": "SM",
       "oem": null
     },
@@ -2902,6 +2938,7 @@ export const POOL = {
       "desc": "10G BASE-LR SFP+ Module (70Km)",
       "pairs": 0,
       "sfpInfo": "10GE",
+      "sfpQty": null,
       "mode": "SM",
       "oem": null
     }
@@ -2912,6 +2949,7 @@ export const POOL = {
       "desc": "10ft/3m",
       "pairs": 4,
       "sfpInfo": null,
+      "sfpQty": null,
       "mode": null,
       "oem": null
     },
@@ -2920,6 +2958,7 @@ export const POOL = {
       "desc": "10ft/3m",
       "pairs": 8,
       "sfpInfo": null,
+      "sfpQty": null,
       "mode": null,
       "oem": null
     },
@@ -2928,6 +2967,7 @@ export const POOL = {
       "desc": "100ft/30m",
       "pairs": 4,
       "sfpInfo": null,
+      "sfpQty": null,
       "mode": null,
       "oem": null
     },
@@ -2936,6 +2976,7 @@ export const POOL = {
       "desc": "100ft/30m",
       "pairs": 8,
       "sfpInfo": null,
+      "sfpQty": null,
       "mode": null,
       "oem": null
     },
@@ -2944,6 +2985,7 @@ export const POOL = {
       "desc": "150ft/50m",
       "pairs": 8,
       "sfpInfo": null,
+      "sfpQty": null,
       "mode": null,
       "oem": null
     },
@@ -2952,6 +2994,7 @@ export const POOL = {
       "desc": "10ft/3m",
       "pairs": 16,
       "sfpInfo": null,
+      "sfpQty": null,
       "mode": null,
       "oem": null
     },
@@ -2960,6 +3003,7 @@ export const POOL = {
       "desc": "100ft/30m",
       "pairs": 16,
       "sfpInfo": null,
+      "sfpQty": null,
       "mode": null,
       "oem": null
     },
@@ -2968,6 +3012,7 @@ export const POOL = {
       "desc": "150ft/45m",
       "pairs": 16,
       "sfpInfo": null,
+      "sfpQty": null,
       "mode": null,
       "oem": null
     }
@@ -2978,6 +3023,7 @@ export const POOL = {
       "desc": "ML600D Cable",
       "pairs": 0,
       "sfpInfo": null,
+      "sfpQty": null,
       "mode": null,
       "oem": null
     }
@@ -2988,6 +3034,7 @@ export const POOL = {
       "desc": "ML600 Sleeve Extension Slide Kit Installation",
       "pairs": 1,
       "sfpInfo": null,
+      "sfpQty": null,
       "mode": null,
       "oem": null
     },
@@ -2996,6 +3043,7 @@ export const POOL = {
       "desc": "Rack Mount Kit for 2xML600/PFU",
       "pairs": 2,
       "sfpInfo": null,
+      "sfpQty": null,
       "mode": null,
       "oem": null
     },
@@ -3004,6 +3052,7 @@ export const POOL = {
       "desc": "Wall Mount Kit for ML600",
       "pairs": 1,
       "sfpInfo": null,
+      "sfpQty": null,
       "mode": null,
       "oem": null
     },
@@ -3012,6 +3061,7 @@ export const POOL = {
       "desc": "Wall Mount Kit for ML600, Flat faced",
       "pairs": 1,
       "sfpInfo": null,
+      "sfpQty": null,
       "mode": null,
       "oem": null
     }
@@ -3022,6 +3072,7 @@ export const POOL = {
       "desc": "Rack Mount Tray for 2xunits",
       "pairs": 2,
       "sfpInfo": null,
+      "sfpQty": null,
       "mode": null,
       "oem": "FB"
     },
@@ -3030,6 +3081,7 @@ export const POOL = {
       "desc": "Rack Mount Bracket for 1xML5x0M",
       "pairs": 1,
       "sfpInfo": null,
+      "sfpQty": null,
       "mode": null,
       "oem": "TL"
     },
@@ -3038,6 +3090,7 @@ export const POOL = {
       "desc": "Rack Mount Tray for 2xML5x0M units",
       "pairs": 2,
       "sfpInfo": null,
+      "sfpQty": null,
       "mode": null,
       "oem": "TL"
     },
@@ -3046,6 +3099,7 @@ export const POOL = {
       "desc": "Rack Mount Tray for ML5x0M + ML600",
       "pairs": 1,
       "sfpInfo": null,
+      "sfpQty": null,
       "mode": null,
       "oem": "TL"
     }
@@ -3056,6 +3110,7 @@ export const POOL = {
       "desc": "AC-DC Adapter for ML600 (110/220V-US)",
       "pairs": null,
       "sfpInfo": null,
+      "sfpQty": null,
       "mode": null,
       "oem": null
     }
@@ -3066,6 +3121,7 @@ export const POOL = {
       "desc": "DIN PSU -24VDC <40W (-40+74C)",
       "pairs": 0,
       "sfpInfo": null,
+      "sfpQty": null,
       "mode": null,
       "oem": null
     },
@@ -3074,6 +3130,7 @@ export const POOL = {
       "desc": "DIN PSU -24VDC <40W (-40+74C) + US Cables",
       "pairs": 0,
       "sfpInfo": null,
+      "sfpQty": null,
       "mode": null,
       "oem": null
     }
@@ -3084,6 +3141,7 @@ export const POOL = {
       "desc": "DIN PSU -48VDC 240W for PoE (-40+74C)",
       "pairs": 0,
       "sfpInfo": null,
+      "sfpQty": null,
       "mode": null,
       "oem": null
     }
@@ -3094,6 +3152,7 @@ export const POOL = {
       "desc": "AC-DC Adapter for ML700 (110/220V-US)",
       "pairs": null,
       "sfpInfo": null,
+      "sfpQty": null,
       "mode": null,
       "oem": null
     }
@@ -3104,6 +3163,7 @@ export const POOL = {
       "desc": "AC-DC Adapter for old ML620i (US/EU)",
       "pairs": null,
       "sfpInfo": null,
+      "sfpQty": null,
       "mode": null,
       "oem": null
     },
@@ -3112,6 +3172,7 @@ export const POOL = {
       "desc": "AC-DC Adapter for New ML620i (US/EU)",
       "pairs": null,
       "sfpInfo": null,
+      "sfpQty": null,
       "mode": null,
       "oem": null
     }
@@ -3122,6 +3183,7 @@ export const POOL = {
       "desc": "AC-DC Adapter for ML650x (US/EU)",
       "pairs": null,
       "sfpInfo": null,
+      "sfpQty": null,
       "mode": null,
       "oem": null
     }
@@ -3133,6 +3195,7 @@ export const POOL = {
       "desc": "DC Power for ML600",
       "pairs": 8,
       "sfpInfo": null,
+      "sfpQty": null,
       "mode": null,
       "oem": null
     }
@@ -3143,6 +3206,7 @@ export const POOL = {
       "desc": "DC Power for ML2300",
       "pairs": 128,
       "sfpInfo": null,
+      "sfpQty": null,
       "mode": null,
       "oem": null
     }
@@ -3153,6 +3217,7 @@ export const POOL = {
       "desc": "DC Power for ML230",
       "pairs": 64,
       "sfpInfo": null,
+      "sfpQty": null,
       "mode": null,
       "oem": null
     }
@@ -3163,6 +3228,7 @@ export const POOL = {
       "desc": "Craft i/f cable, DB-9 con. both ends",
       "pairs": 0,
       "sfpInfo": null,
+      "sfpQty": null,
       "mode": null,
       "oem": null
     }
@@ -3173,6 +3239,7 @@ export const POOL = {
       "desc": "Craft i/f cable, DB-9 to RJ45 RS232 adapter / cable",
       "pairs": 0,
       "sfpInfo": null,
+      "sfpQty": null,
       "mode": null,
       "oem": null
     }
@@ -3183,6 +3250,7 @@ export const POOL = {
       "desc": "Craft i/f cable, DB-9 to RJ45 RS232 adapter / cable",
       "pairs": 0,
       "sfpInfo": null,
+      "sfpQty": null,
       "mode": null,
       "oem": null
     }
@@ -3193,6 +3261,7 @@ export const POOL = {
       "desc": "Craft i/f cable, DB-9 to RJ45 RS232 adapter / cable",
       "pairs": 0,
       "sfpInfo": null,
+      "sfpQty": null,
       "mode": null,
       "oem": null
     }
@@ -3203,6 +3272,7 @@ export const POOL = {
       "desc": "Craft Cable for ML540L/S, ML550, ML560M",
       "pairs": 0,
       "sfpInfo": null,
+      "sfpQty": null,
       "mode": null,
       "oem": null
     }
@@ -3213,10 +3283,119 @@ export const POOL = {
       "desc": "50ft/15m",
       "pairs": null,
       "sfpInfo": null,
+      "sfpQty": null,
       "mode": null,
       "oem": null
     }
-  ]
+  ],
+  "SDU": [
+    {
+      "pn": "503R60041",
+      "desc": "SDU-455G",
+      "pairs": 256,
+      "sfpInfo": "100/1000",
+      "sfpQty": 4,
+      "mode": null,
+      "oem": null
+    },
+    {
+      "pn": "503R60042",
+      "desc": "SDU-450",
+      "pairs": 256,
+      "sfpInfo": "100/1000",
+      "sfpQty": 4,
+      "mode": null,
+      "oem": null
+    },
+    {
+      "pn": "503R60043",
+      "desc": "SDU-450G",
+      "pairs": 256,
+      "sfpInfo": "100/1000/2500",
+      "sfpQty": 8,
+      "mode": null,
+      "oem": null
+    }
+  ],
+  "MLU": [
+    {
+      "pn": "503R20132",
+      "desc": "MLU-32DF",
+      "pairs": 32,
+      "sfpInfo": null,
+      "sfpQty": null,
+      "mode": null,
+      "oem": null
+    },
+    {
+      "pn": "503R20164",
+      "desc": "MLU-64DF",
+      "pairs": 64,
+      "sfpInfo": null,
+      "sfpQty": null,
+      "mode": null,
+      "oem": null
+    },
+    {
+      "pn": "503R20232",
+      "desc": "MLU-32DR",
+      "pairs": 32,
+      "sfpInfo": null,
+      "sfpQty": null,
+      "mode": null,
+      "oem": null
+    },
+    {
+      "pn": "503R20264",
+      "desc": "MLU-64DR",
+      "pairs": 64,
+      "sfpInfo": null,
+      "sfpQty": null,
+      "mode": null,
+      "oem": null
+    }
+  ],
+  "MLU-32DF Cable US": [
+    {
+      "pn": "504R60087",
+      "desc": "25ft",
+      "pairs": null,
+      "sfpInfo": null,
+      "sfpQty": null,
+      "mode": null,
+      "oem": null
+    },
+    {
+      "pn": "504R60088",
+      "desc": "100ft",
+      "pairs": null,
+      "sfpInfo": null,
+      "sfpQty": null,
+      "mode": null,
+      "oem": null
+    }
+  ],
+  "MLU-64DF Cable US": [
+    {
+      "pn": "504R60087",
+      "desc": "25ft",
+      "pairs": null,
+      "sfpInfo": null,
+      "sfpQty": null,
+      "mode": null,
+      "oem": null
+    },
+    {
+      "pn": "504R60088",
+      "desc": "100ft",
+      "pairs": null,
+      "sfpInfo": null,
+      "sfpQty": null,
+      "mode": null,
+      "oem": null
+    }
+  ],
+  "MLU-32EF Cable US": []
 };
 
 export const attrsOf = (pn) => ATTRS[pn] || null;
