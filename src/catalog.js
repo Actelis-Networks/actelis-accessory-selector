@@ -20,6 +20,7 @@
 
 import { POOL, attrsOf } from "./ari.js";
 import { DEVICE_ROWS } from "./devices.js";
+import { curateOptions } from "./compat.js";
 
 // ─── Datasheet destinations (real, stable Actelis URLs) ──────────────────────
 const DS_PRODUCTS = "https://actelis.com/actelis-products/products-technology/";
@@ -668,9 +669,9 @@ export const CATEGORY_FILTER = {
   "A2. ML600 Family":                "ML600",
   "A2.1 ML600D Family":              "ML600D",
   // A4.x is the shelf family: the shelves plus the cards that populate them.
-  "A4.1 Shelves":                    "Aggregators",
-  "A4.2 SDU (Service Dispatch Units)": "Aggregators",
-  "A4.3 MLU (Multiport Line Units)": "Aggregators",
+  "A4.1 Shelves":                    "Chassis & Cards",
+  "A4.2 SDU (Service Dispatch Units)": "Chassis & Cards",
+  "A4.3 MLU (Multiport Line Units)": "Chassis & Cards",
   "A5.1 Fiber DIN Rail L2 Switches": "Fiber DIN Rail L2 Switches",
   "A5.2 Fiber DIN Rail L3 Switches": "Fiber DIN Rail L3 Switches",
   "A5.3 Fiber Rackmount L2 Switches":"Fiber Rackmount L2 Switches",
@@ -906,25 +907,48 @@ export const PN_CATEGORY = {
   "504R20043": "C4.3 Power and Grounding cables",
 };
 
-// The filter label a part belongs to, or null if its category isn't mapped.
-export const filterOf = (pn) => CATEGORY_FILTER[PN_CATEGORY[pn]] || null;
+// The single price-list "A2. ML600 Family" bucket actually spans four distinct
+// product lines. Michal asked to split them so a user picks the right branch:
+//   ML690x      the 16-pair high-density ML69xx / ML698x
+//   ML650x      the S-series sync units (ML650SV / ML654S / ML658S)
+//   ML640E/EL   the ML64xE / ML64xEL multi-pair units
+//   ML600       the classic low-pair units (ML622 / ML624 / ML638 / ML684M)
+export const ML600_SUBFAMILY = (model) => {
+  const m = (model || "").toUpperCase();
+  if (/^ML69/.test(m)) return "ML690x";
+  if (/^ML65/.test(m)) return "ML650x";
+  if (/^ML64/.test(m)) return "ML640E/EL";
+  return "ML600";
+};
 
-// The tabs shown in "Select device". Derived, not hand-listed: ordered by the
-// price-list category code (A1.1, A1.2, … A9) and de-duplicated, since several
-// codes can share one label. A tab only appears once a device uses it, so the
-// A5.4 / A9 mappings sit dormant until those SKUs are added.
+// The filter label a part belongs to, or null if its category isn't mapped.
+// For the ML600 family the sub-family is resolved from the model name.
+export const filterOf = (pn, model) => {
+  const base = CATEGORY_FILTER[PN_CATEGORY[pn]] || null;
+  if (base === "ML600" && model) return ML600_SUBFAMILY(model);
+  return base;
+};
+
+// The tabs shown in "Select device". Derived, not hand-listed: each tab is
+// ordered by the smallest price-list code among the devices that use it (A1.1,
+// A1.2, … A9), so the ML600 sub-families sort together where ML600 sat, in a
+// fixed intra-family order. A tab only appears once a device uses it.
+const ML600_TAB_ORDER = { "ML600": 0, "ML640E/EL": 1, "ML650x": 2, "ML690x": 3 };
 function deriveCategories() {
-  const order = Object.keys(CATEGORY_FILTER).sort((a, b) =>
-    a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" }));
-  const used = new Set(DEVICES.map(d => d.cat).filter(Boolean));
-  const out = [], seen = new Set();
-  for (const code of order) {
-    const label = CATEGORY_FILTER[code];
-    if (seen.has(label) || !used.has(label)) continue;
-    seen.add(label);
-    out.push({ key: label, label });
+  const codeOf = {};
+  for (const d of DEVICES) {
+    if (!d.cat) continue;
+    const code = PN_CATEGORY[d.pn] || "";
+    if (codeOf[d.cat] === undefined ||
+        code.localeCompare(codeOf[d.cat], undefined, { numeric: true, sensitivity: "base" }) < 0)
+      codeOf[d.cat] = code;
   }
-  return out;
+  const labels = Object.keys(codeOf).sort((a, b) => {
+    const c = codeOf[a].localeCompare(codeOf[b], undefined, { numeric: true, sensitivity: "base" });
+    if (c) return c;
+    return (ML600_TAB_ORDER[a] || 0) - (ML600_TAB_ORDER[b] || 0);
+  });
+  return labels.map(label => ({ key: label, label }));
 }
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -938,7 +962,7 @@ function deriveCategories() {
 // list falls back to its product-family page.
 export const DEVICES = DEVICE_ROWS.map(d => ({
   ...d,
-  cat: filterOf(d.pn),
+  cat: filterOf(d.pn, d.model),
   datasheet: datasheetOf(d.pn) || ds(d.family),
   isDevice: true,
 }));
@@ -1157,8 +1181,14 @@ function mountsFor(a, device) {
 // Map an AutoRepeaterInfo pool row into the option shape the UI renders. The
 // datasheet is the part's own PDF from the price list where one exists.
 const opt = (o, group, icon) => ({
-  pn: o.pn, model: o.pn, desc: o.desc || "",
-  group, icon, datasheet: datasheetOf(o.pn) || DS_PRODUCTS,
+  pn: o.pn, model: o.pn,
+  // Prefer the fuller price-list description over the terse AutoRepeaterInfo one
+  // (Michal: cables need real descriptions). Fall back to the engine's short text.
+  desc: descriptionOf(o.pn) || o.desc || "",
+  group, icon,
+  // Only link a datasheet when the price list actually names a PDF for this part
+  // (Michal: datasheet icons on accessories with no datasheet are misleading).
+  datasheet: datasheetOf(o.pn) || null,
 });
 
 // SDU/MLU/cable rows in AutoRepeaterInfo carry the model name ("MLU-32DF") in
@@ -1276,7 +1306,7 @@ export function buildSlots(device, sel = {}) {
   if (sfps.length) {
     const cap = a.sfpQty && a.sfpQty > 0 ? a.sfpQty : 1;
     slots.push({ key:"optics", label:"Optics (SFP)", multi:true, maxQty:cap,
-      options: sfps.map(o => opt(o, "Optics (SFP)", "sfp")),
+      options: curateOptions(device, sfps.map(o => opt(o, "Optics (SFP)", "sfp"))),
       note:`${a.sfpInfo} ports · up to ${cap} SFP${cap > 1 ? "s" : ""}.` });
   } else {
     slots.push({ key:"optics", label:"Optics (SFP)", multi:false, options:[],
@@ -1338,7 +1368,7 @@ function buildSlotsLegacy(device) {
 
   if (iface.fiber)
     slots.push({ key:"optics", label:"Optics (SFP)", multi:true,
-      options:(POOL["SFP"] || []).map(o => opt(o, "Optics (SFP)", "sfp")), note:U });
+      options:curateOptions(device, (POOL["SFP"] || []).map(o => opt(o, "Optics (SFP)", "sfp"))), note:U });
 
   if (iface.copper)
     slots.push({ key:"cabling", label:"Cabling", multi:true,

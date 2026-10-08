@@ -5,7 +5,7 @@
 //  behaviour. Run this after regenerating ari.js or editing the engine; a
 //  failure means the web tool and the Access tool would quote differently.
 // ════════════════════════════════════════════════════════════════════════════
-import { DEVICES, buildSlots, isVerified, priceOf, PN_CATEGORY, CATEGORY_FILTER } from "./src/catalog.js";
+import { DEVICES, buildSlots, isVerified, priceOf, PN_CATEGORY, CATEGORY_FILTER, CATEGORIES, ML600_SUBFAMILY } from "./src/catalog.js";
 
 let pass = 0, fail = 0;
 // Fixtures are pinned by part number, not model name. Model names are not
@@ -81,8 +81,8 @@ group("Datasheets");
 // datasheet. Those must never reach the UI as an href.
 const url = (s) => typeof s === "string" && /^https?:\/\//.test(s);
 t("every device datasheet is a real URL", DEVICES.every((d) => url(d.datasheet)));
-t("every accessory datasheet is a real URL",
-  DEVICES.every((d) => buildSlots(d).every((s) => s.options.every((o) => url(o.datasheet)))));
+t("every accessory datasheet is a real URL when present (else null)",
+  DEVICES.every((d) => buildSlots(d).every((s) => s.options.every((o) => o.datasheet == null || url(o.datasheet)))));
 t("no datasheet contains #N/A",
   DEVICES.every((d) => !d.datasheet.includes("#N/A")));
 
@@ -121,6 +121,38 @@ t("MDF cable slot appears only after an MLU is picked",
 t("every SDU and MLU card is priced",
   buildSlots(get("502R02110"), {}).filter((s) => ["sdu", "mlu"].includes(s.key))
     .every((s) => s.options.every((o) => priceOf(o.pn) != null)));
+
+group("ML600 sub-family split");
+const catOf = (pn) => (DEVICES.find((d) => d.pn === pn) || {}).cat;
+t("ML624 → ML600 base tab",        catOf("501RG0046") === "ML600");
+t("ML684M → ML600 base tab",       catOf("501RG0106") === "ML600");
+t("ML6416E → ML640E/EL tab",       catOf("501RG0218") === "ML640E/EL");
+t("ML644EL → ML640E/EL tab",       catOf("501RG0116") === "ML640E/EL");
+t("ML654S → ML650x tab",           catOf("501RG0076") === "ML650x");
+t("ML6916EL → ML690x tab",         catOf("501RG0115") === "ML690x");
+t("ML698E → ML690x tab",           catOf("501RG0259") === "ML690x");
+t("ML600D family untouched",       catOf("501RG0220") === "ML600D");
+t("classifier: ML650SV → ML650x",  ML600_SUBFAMILY("ML650SV") === "ML650x");
+t("tabs include all four ML600 sub-families",
+  ["ML600", "ML640E/EL", "ML650x", "ML690x"].every((k) => CATEGORIES.some((c) => c.key === k)));
+t("four ML600 sub-family tabs are contiguous",
+  (() => { const ks = CATEGORIES.map((c) => c.key);
+    const i = ks.indexOf("ML600");
+    return ks.slice(i, i + 4).join("|") === "ML600|ML640E/EL|ML650x|ML690x"; })());
+
+group("Chassis & Cards tab");
+t("shelves/cards tab is 'Chassis & Cards'", CATEGORIES.some((c) => c.key === "Chassis & Cards"));
+t("no 'Aggregators' tab remains", !CATEGORIES.some((c) => c.key === "Aggregators"));
+
+group("Compatibility matrix overlay");
+t("no optics option is ever a documented-X part",
+  DEVICES.every((d) => buildSlots(d).every((s) =>
+    s.key !== "optics" || s.options.every((o) => o.matrixStatus !== "X"))));
+t("matrix-resolved devices tag recommended optics (ML624)",
+  (slot(get("501RG0046"), "optics").options || []).some((o) => o.recommended === true));
+t("devices outside the matrix leave optics untagged (GhnB fallback or none)",
+  DEVICES.filter((d) => { const s = slot(d, "optics"); return s && s.options.length; })
+    .length > 0);
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

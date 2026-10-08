@@ -21,6 +21,24 @@ const REGION = "North America (NA)";
 const font = "'Segoe UI', system-ui, -apple-system, sans-serif";
 
 // ─── Small reusable bits ─────────────────────────────────────────────────────
+// Advisory badge from the Actelis compatibility matrix. REQ/INC/OPT/COND come
+// from the device's QIG/QIS; parts documented incompatible are dropped upstream.
+const MATRIX_BADGE = {
+  REQ:  { label: "Required", bg: "#fde8e4", fg: "#b23316" },
+  INC:  { label: "Included", bg: "#e3f1e6", fg: "#1f7a37" },
+  OPT:  { label: "Recommended", bg: "#e6eef7", fg: "#1b4d82" },
+  COND: { label: "Conditional", bg: "#fff3d9", fg: "#8a6400" },
+};
+function MatrixBadge({ status }) {
+  const b = MATRIX_BADGE[status];
+  if (!b) return null;
+  return (
+    <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: 0.2, padding: "1px 7px",
+                   borderRadius: 999, background: b.bg, color: b.fg, whiteSpace: "nowrap" }}>
+      {b.label}
+    </span>
+  );
+}
 function DatasheetLink({ href, small }) {
   if (!href) return null;
   return (
@@ -226,8 +244,15 @@ function AccessoryModal({ slot, current, onApply, onClose }) {
                  onClick={() => slot.multi ? toggleMulti(o.pn) : setSingle(o.pn)}>
               <div style={{ width: 40, flexShrink: 0 }}><ProductImage item={o} size={38} /></div>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontWeight: 600, color: C.ink, fontSize: 13 }}>{o.model}</div>
+                <div style={{ fontWeight: 600, color: C.ink, fontSize: 13, display: "flex",
+                              alignItems: "center", gap: 7, flexWrap: "wrap" }}>
+                  <span>{o.model}</span>
+                  {o.recommended && <MatrixBadge status={o.matrixStatus} />}
+                </div>
                 <div style={{ fontSize: 11.5, color: C.muted }}>{o.desc}</div>
+                {o.matrixNote && (
+                  <div style={{ fontSize: 10.5, color: C.orange, marginTop: 2 }}>{o.matrixNote}</div>
+                )}
                 <code style={{ fontSize: 10.5, color: C.faint }}>{o.pn}</code>
               </div>
               <DatasheetLink href={o.datasheet} small />
@@ -691,7 +716,7 @@ export default function App() {
                        display: "flex", alignItems: "center", gap: 16 }}>
         <img src={LOGO} alt="Actelis" style={{ height: 30 }} />
         <div style={{ width: 1, height: 26, background: C.border }} />
-        <h1 style={{ margin: 0, fontSize: 19, fontWeight: 700, color: C.navy }}>Accessory Selector</h1>
+        <h1 style={{ margin: 0, fontSize: 19, fontWeight: 700, color: C.navy }}>Configurator</h1>
       </header>
 
       <main style={{ maxWidth: 1180, margin: "0 auto", padding: "28px 20px 60px" }}>

@@ -170,7 +170,7 @@ export async function exportBomPdf({ device, rows, region, projectLabel, __captu
   doc.text(today.toLocaleDateString("en-US",
     { weekday: "long", year: "numeric", month: "long", day: "numeric" }), L, H - 9);
   doc.text("All prices are in USD", W / 2, H - 9, { align: "center" });
-  doc.text("Generated with the Actelis Accessory Selector", R, H - 9, { align: "right" });
+  doc.text("Generated with the Actelis Configurator", R, H - 9, { align: "right" });
 
   const safe = (projectLabel || device?.model || "quote").replace(/[^\w.-]+/g, "_");
   if (__capture) { __capture(doc); return; }   // test hook — skip the browser save

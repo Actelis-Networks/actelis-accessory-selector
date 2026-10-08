@@ -1,4 +1,4 @@
-# Actelis Accessory Selector
+# Actelis Configurator
 
 An AXIS-style accessory selector for Actelis products. Pick a device and the tool
 shows a compatible chain of **Power → Mounting → Optics (SFP) → Cabling → Placement**,
@@ -20,19 +20,19 @@ npm run dev
    ```
    git init && git add . && git commit -m "Initial commit"
    git branch -M main
-   git remote add origin https://github.com/dalejandri/actelis-accessory-selector.git
+   git remote add origin https://github.com/actelis/actelis-accessory-selector.git
    git push -u origin main
    ```
 3. Repo → **Settings → Pages → Source → GitHub Actions**.
 4. The included workflow builds and deploys on every push to `main`.
-   Live at `https://dalejandri.github.io/actelis-accessory-selector/`.
+   Live at `https://actelis.github.io/actelis-accessory-selector/`.
 
 ## Embed in WordPress (iframe)
 ```html
 <iframe
-  src="https://dalejandri.github.io/actelis-accessory-selector/"
+  src="https://actelis.github.io/actelis-accessory-selector/"
   style="width:100%; height:1100px; border:none; border-radius:8px;"
-  title="Actelis Accessory Selector"
+  title="Actelis Configurator"
   loading="lazy">
 </iframe>
 ```
