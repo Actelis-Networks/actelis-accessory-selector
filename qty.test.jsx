@@ -104,6 +104,37 @@ if (rows2.length === 2) {
     qtyInputs()[0].value === "3");
 }
 
+// ── Multi-device quote: add more equipment to the same BOM ────────────────
+console.log("\nMulti-device quote");
+
+// Current workspace: ML624 qty 3 + power 506R00006 qty 4.
+const ml624Block = unit * 3 + psuUnit * 4;
+const has$ = (n) => document.body.textContent.includes("$" + n.toLocaleString("en-US"));
+
+// Commit it to the quote and start another.
+click(all("button").find((b) => /Add to quote/.test(b.textContent || "")));
+
+t("workspace resets after adding to quote",
+  !!all("button").find((b) => /^Choose$/.test((b.textContent || "").trim())));
+t("quote keeps the committed device",
+  /device(s)? in quote/.test(document.body.textContent) && /ML624/.test(document.body.textContent));
+t("committed device subtotal still in the BOM", has$(ml624Block));
+
+// Add a second, different device (ML622, 501RG0016).
+click(all("button").find((b) => /^Choose$/.test((b.textContent || "").trim())));
+click(clickableRow(/501RG0016/));
+const ml622 = priceOf("501RG0016");
+
+t("second device appears as its own block", /ML622/.test(document.body.textContent));
+t("grand total sums committed + in-progress device", has$(ml624Block + ml622));
+t("one device committed while the second is still being configured",
+  /1 device in quote/.test(document.body.textContent));
+
+// Commit the second device too.
+click(all("button").find((b) => /Add to quote/.test(b.textContent || "")));
+t("two devices now committed to the quote", /2 devices in quote/.test(document.body.textContent));
+t("grand total still sums both after committing", has$(ml624Block + ml622));
+
 // ── Quote PDF: Site Name comes from the project label ─────────────────────
 // exportBomPdf is async (it awaits the logo). Run the assertions after it
 // resolves, then print the final tally.

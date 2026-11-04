@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useCallback, useEffect } from "react";
+import React, { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import {
   DEVICES, CATEGORIES, buildSlots, priceOf, fmtUsd, descriptionOf,
 } from "./catalog.js";
@@ -17,6 +17,12 @@ const LOGO = "https://actelis.com/wp-content/uploads/2021/10/a_logo-1.gif";
 // and the region is fixed rather than selectable — offering other regions would
 // imply a catalog we haven't loaded.
 const REGION = "North America (NA)";
+// Scroll the page to the configurator after committing/editing a device. Guarded
+// because jsdom (tests) and iframes may not implement scrollTo.
+function scrollTop() {
+  try { if (typeof window !== "undefined" && window.scrollTo) window.scrollTo({ top: 0, behavior: "smooth" }); }
+  catch { /* no-op */ }
+}
 
 const font = "'Segoe UI', system-ui, -apple-system, sans-serif";
 
@@ -583,6 +589,68 @@ function QuickSearch({ onPick, current }) {
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
+//  BOM rows for one configured device
+//  A quote can hold several devices, so the row-building logic lives here, out of
+//  the component, and is reused for the in-progress device and for every device
+//  already added to the quote. Each row is tagged with `itemId` (null = the
+//  in-progress configuration) so a quantity edit or a removal in the combined
+//  BOM is routed back to the right device's configuration.
+// ═════════════════════════════════════════════════════════════════════════════
+function rowsForConfig({ device, sel, deviceQty, singleQty }, itemId) {
+  if (!device) return [];
+  const slots = buildSlots(device, sel);
+  const mk = (o, groupLabel, qty, slotKey) => {
+    const unit = priceOf(o.pn);
+    const full = descriptionOf(o.pn)
+      || (o.spec ? `${o.model} — ${o.spec}` : `${o.model} — ${o.desc}`);
+    return { name: `${o.model} — ${o.desc}`, descFull: full, model: o.model,
+             pn: o.pn, datasheet: o.datasheet, groupLabel, qty, slotKey, icon: o.icon,
+             itemId, unitPrice: unit, lineTotal: unit == null ? null : unit * qty };
+  };
+  const rows = [mk(device, "Device", deviceQty, "device")];
+  for (const slot of slots) {
+    const picked = sel[slot.key];
+    if (!picked) continue;
+    if (slot.multi) {
+      for (const { pn, qty } of picked) {
+        const o = slot.options.find(x => x.pn === pn);
+        if (o) rows.push(mk(o, slot.label, qty, slot.key));
+      }
+    } else {
+      const o = slot.options.find(x => x.pn === picked);
+      if (o) rows.push(mk(o, slot.label, (singleQty || {})[slot.key] || 1, slot.key));
+    }
+  }
+  return rows;
+}
+
+// Apply a new quantity to one row within a stored device configuration, routing
+// to whichever store owns it (device count, a multi-select line, or a single
+// pick). Returns a new config object.
+function applyQtyToConfig(cfg, row, n) {
+  if (row.slotKey === "device") return { ...cfg, deviceQty: n };
+  const slot = buildSlots(cfg.device, cfg.sel).find(s => s.key === row.slotKey);
+  if (!slot) return cfg;
+  if (slot.multi)
+    return { ...cfg, sel: { ...cfg.sel,
+      [row.slotKey]: (cfg.sel[row.slotKey] || []).map(x => x.pn === row.pn ? { ...x, qty: n } : x) } };
+  return { ...cfg, singleQty: { ...(cfg.singleQty || {}), [row.slotKey]: n } };
+}
+
+// Remove one row from a stored device configuration. Returns the new config, or
+// null when the device row itself is removed (the whole block goes).
+function removeRowFromConfig(cfg, row) {
+  if (row.slotKey === "device") return null;
+  const slot = buildSlots(cfg.device, cfg.sel).find(s => s.key === row.slotKey);
+  if (!slot) return cfg;
+  if (slot.multi)
+    return { ...cfg, sel: { ...cfg.sel,
+      [row.slotKey]: (cfg.sel[row.slotKey] || []).filter(x => x.pn !== row.pn) } };
+  const ns = { ...cfg.sel }; delete ns[row.slotKey];
+  return { ...cfg, sel: ns };
+}
+
+// ═════════════════════════════════════════════════════════════════════════════
 //  MAIN APP
 // ═════════════════════════════════════════════════════════════════════════════
 export default function App() {
@@ -594,6 +662,12 @@ export default function App() {
   // just a part number.
   const [deviceQty, setDeviceQty] = useState(1);
   const [singleQty, setSingleQty] = useState({});   // slotKey -> qty
+  // Devices already committed to the quote. Each is a full configuration
+  // snapshot { id, device, sel, deviceQty, singleQty }; the device being
+  // configured at the top of the page is kept in the separate state above until
+  // it is added here. This is what makes the BOM a multi-device quote.
+  const [items, setItems] = useState([]);
+  const nextIdRef = useRef(1);
   const region = REGION;
   const [project, setProject] = useState("");
   const [modal, setModal] = useState(null);      // "device" | slotKey | null
@@ -621,9 +695,16 @@ export default function App() {
     setModal(null);
   };
 
-  // Set the quantity of one BOM line, routing back to whichever store owns it.
+  const clamp = (qty) => Math.max(1, Math.min(9999, Math.round(qty) || 1));
+
+  // Set the quantity of one BOM line, routing to the in-progress configuration
+  // (itemId null) or to the committed device it belongs to.
   const setRowQty = (row, qty) => {
-    const n = Math.max(1, Math.min(9999, Math.round(qty) || 1));
+    const n = clamp(qty);
+    if (row.itemId != null) {
+      setItems(list => list.map(it => it.id === row.itemId ? applyQtyToConfig(it, row, n) : it));
+      return;
+    }
     if (row.slotKey === "device") { setDeviceQty(n); return; }
     const slot = slots.find(sl => sl.key === row.slotKey);
     if (!slot) return;
@@ -637,37 +718,27 @@ export default function App() {
     }
   };
 
-  // ── Build the Bill of Materials rows ──────────────────────────────────────
-  const bom = useMemo(() => {
-    if (!device) return [];
-    const row = (o, groupLabel, qty, slotKey) => {
-      const unit = priceOf(o.pn);
-      // descFull is the complete price-list description for the quote PDF (falls
-      // back to the device spec, then the compact desc); name is the on-screen
-      // "model — summary".
-      const full = descriptionOf(o.pn)
-        || (o.spec ? `${o.model} — ${o.spec}` : `${o.model} — ${o.desc}`);
-      return { name: `${o.model} — ${o.desc}`, descFull: full, model: o.model,
-               pn: o.pn, datasheet: o.datasheet,
-               groupLabel, qty, slotKey, icon: o.icon,
-               unitPrice: unit, lineTotal: unit == null ? null : unit * qty };
-    };
-    const rows = [row(device, "Device", deviceQty, "device")];
-    for (const slot of slots) {
-      const picked = sel[slot.key];
-      if (!picked) continue;
-      if (slot.multi) {
-        for (const { pn, qty } of picked) {
-          const o = slot.options.find(x => x.pn === pn);
-          if (o) rows.push(row(o, slot.label, qty, slot.key));
-        }
-      } else {
-        const o = slot.options.find(x => x.pn === picked);
-        if (o) rows.push(row(o, slot.label, singleQty[slot.key] || 1, slot.key));
-      }
-    }
-    return rows;
-  }, [device, slots, sel, deviceQty, singleQty]);
+  // ── Build the Bill of Materials, grouped into one block per device ────────
+  // Committed devices first (in the order added), then the one being configured.
+  const committedBlocks = useMemo(
+    () => items.map(it => {
+      const rows = rowsForConfig(it, it.id);
+      return { id: it.id, device: it.device, rows,
+               subtotal: rows.reduce((s, r) => s + (r.lineTotal || 0), 0) };
+    }),
+    [items]);
+
+  const currentRows = useMemo(
+    () => rowsForConfig({ device, sel, deviceQty, singleQty }, null),
+    [device, sel, deviceQty, singleQty]);
+
+  const currentBlock = device
+    ? { id: null, device, rows: currentRows, isCurrent: true,
+        subtotal: currentRows.reduce((s, r) => s + (r.lineTotal || 0), 0) }
+    : null;
+
+  const blocks = currentBlock ? [...committedBlocks, currentBlock] : committedBlocks;
+  const bom = blocks.flatMap(b => b.rows);
 
   // Total covers priced lines only; unpriced lines are reported separately so
   // the number is never quietly understated.
@@ -681,6 +752,14 @@ export default function App() {
   }, [bom]);
 
   const removeRow = (row) => {
+    if (row.itemId != null) {
+      setItems(list => list.flatMap(it => {
+        if (it.id !== row.itemId) return [it];
+        const next = removeRowFromConfig(it, row);
+        return next ? [next] : [];   // removing the device row drops the block
+      }));
+      return;
+    }
     if (row.slotKey === "device") { reset(); return; }
     setSel(s => {
       const slot = slots.find(sl => sl.key === row.slotKey);
@@ -690,7 +769,37 @@ export default function App() {
     });
   };
 
-  const exportMeta = { device, rows: bom, region, projectLabel: project };
+  // Commit the device being configured to the quote, then clear the workspace
+  // so the next device can be built. Nothing is lost — it moves into the BOM.
+  const addToQuote = () => {
+    if (!device) return;
+    const id = nextIdRef.current++;
+    setItems(list => [...list, { id, device, sel, deviceQty, singleQty }]);
+    reset();
+    scrollTop();
+  };
+
+  const removeItem = (id) => setItems(list => list.filter(it => it.id !== id));
+
+  // Pull a committed device back into the workspace to adjust its accessories.
+  // Anything currently in progress is committed first so it isn't discarded.
+  const editItem = (id) => {
+    const it = items.find(x => x.id === id);
+    if (!it) return;
+    setItems(list => {
+      let rest = list.filter(x => x.id !== id);
+      if (device) rest = [...rest, { id: nextIdRef.current++, device, sel, deviceQty, singleQty }];
+      return rest;
+    });
+    setDevice(it.device); setSel(it.sel); setDeviceQty(it.deviceQty); setSingleQty(it.singleQty || {});
+    setModal(null);
+    scrollTop();
+  };
+
+  const clearAll = () => { setItems([]); reset(); };
+
+  const exportMeta = { device: device || items[0]?.device, rows: bom, region, projectLabel: project };
+  const hasQuote = !!device || items.length > 0;
 
   const doPdf = useCallback(async () => {
     setBusy(true);
@@ -724,11 +833,25 @@ export default function App() {
         <QuickSearch onPick={pickDevice} current={device} />
 
         {/* Flow controls */}
-        <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 18 }}>
-          <span style={{ fontSize: 15, fontWeight: 700, color: C.ink }}>Configuration</span>
+        <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 18, flexWrap: "wrap" }}>
+          <span style={{ fontSize: 15, fontWeight: 700, color: C.ink }}>
+            {items.length > 0
+              ? (device ? "Configure the next device" : "Add a device to the quote")
+              : "Configuration"}
+          </span>
+          {items.length > 0 && (
+            <span style={{ fontSize: 12, fontWeight: 700, color: C.navy2, background: C.bg,
+                           border: `1px solid ${C.border}`, borderRadius: 999, padding: "2px 10px" }}>
+              {items.length} device{items.length > 1 ? "s" : ""} in quote
+            </span>
+          )}
           {device && (
             <button onClick={reset} style={{ background: "none", border: "none", color: C.orange,
                      fontSize: 13, fontWeight: 600, cursor: "pointer", fontFamily: font }}>Reset</button>
+          )}
+          {items.length > 0 && (
+            <button onClick={clearAll} style={{ background: "none", border: "none", color: C.muted,
+                     fontSize: 13, fontWeight: 600, cursor: "pointer", fontFamily: font }}>Clear quote</button>
           )}
         </div>
 
@@ -780,15 +903,33 @@ export default function App() {
           </div>
         </div>
 
+        {/* Add-to-quote: commit this device + its accessories and build another */}
+        {device && (
+          <div style={{ display: "flex", justifyContent: "center", marginTop: 18 }}>
+            <button onClick={addToQuote} style={{ ...btnPrimary, display: "inline-flex",
+                     alignItems: "center", gap: 8 }}>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none">
+                <path d="M12 5v14M5 12h14" stroke="#fff" strokeWidth="2.2" strokeLinecap="round"/>
+              </svg>
+              Add to quote &amp; configure another device
+            </button>
+          </div>
+        )}
+
         {/* Empty state hint */}
-        {!device && (
+        {!device && items.length === 0 && (
           <div style={{ textAlign: "center", color: C.muted, fontSize: 14, marginTop: 22 }}>
             Start by choosing a device. Compatible power, mounting, optics and cabling appear automatically.
           </div>
         )}
+        {!device && items.length > 0 && (
+          <div style={{ textAlign: "center", color: C.muted, fontSize: 14, marginTop: 22 }}>
+            Choose another device to add to the quote, or export the bill of materials below.
+          </div>
+        )}
 
         {/* ── Bill of materials ────────────────────────────────────────────── */}
-        {device && (
+        {hasQuote && (
           <div style={{ background: "#fff", border: `1px solid ${C.border}`, borderRadius: 14,
                         marginTop: 26, padding: "22px 24px" }}>
             <h2 style={{ margin: "0 0 16px", fontSize: 17, fontWeight: 700, color: C.navy }}>Bill of materials</h2>
@@ -807,41 +948,85 @@ export default function App() {
                   </tr>
                 </thead>
                 <tbody>
-                  {bom.map((r, i) => (
-                    <tr key={r.pn + i} style={{ borderBottom: `1px solid ${C.bg}` }}>
-                      <td style={{ padding: "10px 6px" }}>
-                        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                          <span style={{ flexShrink: 0 }}><ProductImage item={r} size={26} /></span>
-                          <span style={{ color: C.ink }}>{r.name}</span>
-                        </div>
-                      </td>
-                      <td style={{ padding: "10px 6px", color: C.muted }}>{r.groupLabel}</td>
-                      <td style={{ padding: "10px 6px", textAlign: "center" }}>
-                        <QtyInput value={r.qty} onCommit={n => setRowQty(r, n)} />
-                      </td>
-                      <td style={{ padding: "10px 6px" }}><code style={{ color: C.navy2 }}>{r.pn}</code></td>
-                      <td style={{ padding: "10px 6px", textAlign: "right",
-                                   color: r.unitPrice == null ? C.faint : C.ink }}>
-                        {fmtUsd(r.unitPrice)}
-                      </td>
-                      <td style={{ padding: "10px 6px", textAlign: "right", fontWeight: 600,
-                                   color: r.lineTotal == null ? C.faint : C.ink }}>
-                        {fmtUsd(r.lineTotal)}
-                      </td>
-                      <td style={{ padding: "10px 6px" }}>
-                        <div style={{ display: "flex", alignItems: "center", gap: 12, justifyContent: "flex-end" }}>
-                          <DatasheetLink href={r.datasheet} small />
-                          <button onClick={() => removeRow(r)} title="Remove"
-                                  style={{ background: "none", border: "none", cursor: "pointer", color: C.faint,
-                                           padding: 0, display: "inline-flex" }}>
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                              <path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m2 0v12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V7"
-                                    stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
-                            </svg>
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
+                  {blocks.map((b) => (
+                    <React.Fragment key={b.id == null ? "current" : b.id}>
+                      {/* Per-device sub-header: name, subtotal, and block actions */}
+                      <tr style={{ background: b.isCurrent ? C.amberBg : "#F1F5F9" }}>
+                        <td colSpan={2} style={{ padding: "9px 8px", fontWeight: 700, color: C.navy }}>
+                          <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                            {b.device.model}
+                            {b.isCurrent && (
+                              <span style={{ fontSize: 10.5, fontWeight: 700, color: C.amber,
+                                             background: "#fff", border: `1px solid ${C.amber}`,
+                                             borderRadius: 999, padding: "1px 8px" }}>configuring</span>
+                            )}
+                          </span>
+                        </td>
+                        <td />
+                        <td style={{ padding: "9px 6px", textAlign: "right", fontSize: 11,
+                                     color: C.muted, fontWeight: 600 }}>Subtotal</td>
+                        <td />
+                        <td style={{ padding: "9px 6px", textAlign: "right", fontWeight: 700, color: C.navy }}>
+                          {fmtUsd(b.subtotal)}
+                        </td>
+                        <td style={{ padding: "9px 6px" }}>
+                          <div style={{ display: "flex", alignItems: "center", gap: 10, justifyContent: "flex-end" }}>
+                            {!b.isCurrent && (
+                              <button onClick={() => editItem(b.id)} title="Edit this device"
+                                      style={{ background: "none", border: "none", cursor: "pointer",
+                                               color: C.navy2, fontSize: 12, fontWeight: 700, fontFamily: font,
+                                               padding: 0 }}>Edit</button>
+                            )}
+                            <button onClick={() => b.isCurrent ? reset() : removeItem(b.id)}
+                                    title={b.isCurrent ? "Discard this device" : "Remove this device from the quote"}
+                                    style={{ background: "none", border: "none", cursor: "pointer", color: C.faint,
+                                             padding: 0, display: "inline-flex" }}>
+                              <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                                <path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m2 0v12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V7"
+                                      stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
+                              </svg>
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                      {b.rows.map((r, i) => (
+                        <tr key={(b.id == null ? "c" : b.id) + "-" + r.pn + "-" + i}
+                            style={{ borderBottom: `1px solid ${C.bg}` }}>
+                          <td style={{ padding: "10px 6px 10px 18px" }}>
+                            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                              <span style={{ flexShrink: 0 }}><ProductImage item={r} size={26} /></span>
+                              <span style={{ color: C.ink }}>{r.name}</span>
+                            </div>
+                          </td>
+                          <td style={{ padding: "10px 6px", color: C.muted }}>{r.groupLabel}</td>
+                          <td style={{ padding: "10px 6px", textAlign: "center" }}>
+                            <QtyInput value={r.qty} onCommit={n => setRowQty(r, n)} />
+                          </td>
+                          <td style={{ padding: "10px 6px" }}><code style={{ color: C.navy2 }}>{r.pn}</code></td>
+                          <td style={{ padding: "10px 6px", textAlign: "right",
+                                       color: r.unitPrice == null ? C.faint : C.ink }}>
+                            {fmtUsd(r.unitPrice)}
+                          </td>
+                          <td style={{ padding: "10px 6px", textAlign: "right", fontWeight: 600,
+                                       color: r.lineTotal == null ? C.faint : C.ink }}>
+                            {fmtUsd(r.lineTotal)}
+                          </td>
+                          <td style={{ padding: "10px 6px" }}>
+                            <div style={{ display: "flex", alignItems: "center", gap: 12, justifyContent: "flex-end" }}>
+                              <DatasheetLink href={r.datasheet} small />
+                              <button onClick={() => removeRow(r)} title="Remove line"
+                                      style={{ background: "none", border: "none", cursor: "pointer", color: C.faint,
+                                               padding: 0, display: "inline-flex" }}>
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                                  <path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m2 0v12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V7"
+                                        stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
+                                </svg>
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </React.Fragment>
                   ))}
                 </tbody>
                 <tfoot>
@@ -885,7 +1070,7 @@ export default function App() {
         )}
 
         {/* Region */}
-        {device && (
+        {hasQuote && (
           <div style={{ background: "#fff", border: `1px solid ${C.border}`, borderRadius: 14,
                         marginTop: 20, padding: "18px 24px", maxWidth: 460, marginLeft: "auto", marginRight: "auto" }}>
             <div style={{ fontSize: 13, fontWeight: 600, color: C.ink, marginBottom: 4 }}>Region</div>
