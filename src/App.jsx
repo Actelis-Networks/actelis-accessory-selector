@@ -651,9 +651,105 @@ function removeRowFromConfig(cfg, row) {
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
+//  ACCESS GATE
+//  A light sign-in screen for the hosted tool. This is a STATIC site, so the
+//  check runs in the visitor's browser — it is a deterrent (keeps casual and
+//  unauthorised visitors out), NOT real security. The password is stored only as
+//  a SHA-256 hash so the plaintext isn't in the source, and a successful sign-in
+//  is remembered for the browser-tab session (sessionStorage). For true access
+//  control, gate the site at the host (e.g. Cloudflare Access) instead.
+// ═════════════════════════════════════════════════════════════════════════════
+const AUTH_USER = "actelis";                                                          // case-insensitive
+const AUTH_PW_SHA256 = "bac977ef6cc1329c716e0cd4a0b3b9b995987b950c3203c5406fe44e22bc0fde"; // "Actelis123"
+const AUTH_KEY = "actelis_cfg_auth";
+const AUTH_TOKEN = AUTH_PW_SHA256.slice(0, 16);
+
+async function sha256hex(s) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+function readAuthed() {
+  try { return sessionStorage.getItem(AUTH_KEY) === AUTH_TOKEN; } catch { return false; }
+}
+
+function LoginGate({ onSuccess }) {
+  const [user, setUser] = useState("");
+  const [pw, setPw] = useState("");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (e) => {
+    e.preventDefault();
+    if (busy) return;
+    setBusy(true); setErr("");
+    try {
+      const ok = user.trim().toLowerCase() === AUTH_USER && (await sha256hex(pw)) === AUTH_PW_SHA256;
+      if (ok) {
+        try { sessionStorage.setItem(AUTH_KEY, AUTH_TOKEN); } catch { /* private mode */ }
+        onSuccess();
+      } else {
+        setErr("Incorrect username or password.");
+      }
+    } catch {
+      setErr("Could not verify credentials in this browser.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const field = {
+    width: "100%", boxSizing: "border-box", padding: "11px 13px", fontSize: 14,
+    fontFamily: font, color: C.ink, background: "#fff",
+    border: `1px solid ${C.border}`, borderRadius: 9, outline: "none",
+  };
+  const label = { display: "block", fontSize: 12, fontWeight: 700, color: C.muted,
+                  marginBottom: 6, letterSpacing: 0.2 };
+
+  return (
+    <div style={{ fontFamily: font, minHeight: "100vh", background: C.bg,
+                  display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
+      <form onSubmit={submit} style={{ width: "100%", maxWidth: 380, background: "#fff",
+            border: `1px solid ${C.border}`, borderRadius: 16, padding: "30px 28px",
+            boxShadow: "0 10px 40px rgba(11,29,58,0.08)" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 11, marginBottom: 6 }}>
+          <img src={LOGO} alt="Actelis" style={{ height: 26 }}
+               onError={(e) => { e.target.style.display = "none"; }} />
+          <span style={{ fontSize: 18, fontWeight: 700, color: C.navy }}>Configurator</span>
+        </div>
+        <p style={{ margin: "0 0 22px", fontSize: 13, color: C.muted }}>
+          Sign in to access the Actelis accessory configurator.
+        </p>
+
+        <div style={{ marginBottom: 14 }}>
+          <label htmlFor="cfg-user" style={label}>Username</label>
+          <input id="cfg-user" type="text" value={user} autoFocus autoComplete="username"
+                 onChange={(e) => setUser(e.target.value)} style={field} />
+        </div>
+        <div style={{ marginBottom: 10 }}>
+          <label htmlFor="cfg-pw" style={label}>Password</label>
+          <input id="cfg-pw" type="password" value={pw} autoComplete="current-password"
+                 onChange={(e) => setPw(e.target.value)} style={field} />
+        </div>
+
+        {err && (
+          <div style={{ fontSize: 12.5, color: "#B91C1C", marginBottom: 12 }}>{err}</div>
+        )}
+
+        <button type="submit" disabled={busy}
+                style={{ ...btnPrimary, width: "100%", marginTop: 6,
+                         opacity: busy ? 0.7 : 1, cursor: busy ? "default" : "pointer" }}>
+          {busy ? "Signing in…" : "Sign in"}
+        </button>
+      </form>
+    </div>
+  );
+}
+
+// ═════════════════════════════════════════════════════════════════════════════
 //  MAIN APP
 // ═════════════════════════════════════════════════════════════════════════════
 export default function App() {
+  const [authed, setAuthed] = useState(readAuthed);
   const [device, setDevice] = useState(null);
   const [sel, setSel] = useState({});           // slotKey -> pn | [{pn,qty}]
   // Quantities are editable directly in the BOM. Multi-select rows keep their
@@ -817,6 +913,10 @@ export default function App() {
     const ok = await copyBom(exportMeta);
     if (ok) { setCopied(true); setTimeout(() => setCopied(false), 1800); }
   }, [exportMeta]);
+
+  // Access gate — everything above runs so hook order stays stable; the sign-in
+  // screen simply renders in place of the tool until the visitor is signed in.
+  if (!authed) return <LoginGate onSuccess={() => setAuthed(true)} />;
 
   return (
     <div style={{ fontFamily: font, color: C.ink, background: C.bg, minHeight: "100vh" }}>

@@ -42,13 +42,18 @@ const dom = new JSDOM(
   { url: "http://localhost/", pretendToBeVisual: true });
 
 for (const k of ["window", "document", "navigator", "HTMLElement", "Element",
-                 "Node", "Event", "MouseEvent", "self"]) {
+                 "Node", "Event", "MouseEvent", "self", "sessionStorage"]) {
   global[k] = k === "window" || k === "self" ? dom.window : dom.window[k];
 }
 // jsdom never fires load/error for remote images, which would hang the PDF
 // export's logo fetch. Stub Image to error on next tick so it uses its text logo.
 global.Image = class { set src(v) { setTimeout(() => this.onerror && this.onerror(), 0); } };
 global.IS_REACT_ACT_ENVIRONMENT = true;
+
+// The app is behind a sign-in gate; pre-seed the session token (first 16 hex of
+// the SHA-256 of the password, as App derives it) so the UI tests render the
+// configurator rather than the login screen.
+dom.window.sessionStorage.setItem("actelis_cfg_auth", "bac977ef6cc1329c");
 
 try {
   require(bundle);
