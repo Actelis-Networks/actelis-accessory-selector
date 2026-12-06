@@ -18,12 +18,18 @@ OUT    = '/home/claude/actelis-accessory-selector/src/devices.js'
 
 # Only these price-list categories are selectable products. Accessories (SFPs,
 # cables, PSUs) are offered by the compatibility engine, not chosen up-front.
+# v3.25 reorganised the price list: the GL9000/GL900 head-end and CPE lines
+# moved from the A1.x block to a new B1.x block, and GL900 gained an
+# Enclosures & Bundles section. Config-example, power-supply, accessory, BBA and
+# software (EMS/ACS) categories are intentionally NOT selectable devices — their
+# parts are still priced and offered by the engine/compatibility matrix.
 CAT_META = {
     "A1.1 GL800 Solutions":              ("GL800",     "standalone", "node"),
-    "A1.2 GL9000 Headend Solutions":     ("GL9000HE",  "rack",       "rack"),
-    "A1.3 GL9000 CPEs":                  ("GL9000CPE", "cpe",        "cpe"),
-    "A1.4 GL900 Headend Solutions":      ("GL900HE",   "standalone", "node"),
-    "A1.5 GL900 CPEs":                   ("GL900CPE",  "cpe",        "cpe"),
+    "B1.2 GL9000 Headend Solutions":     ("GL9000HE",  "rack",       "rack"),
+    "B1.3 GL9000 CPEs":                  ("GL9000CPE", "cpe",        "cpe"),
+    "B1.4 GL900 Headend Solutions":      ("GL900HE",   "standalone", "node"),
+    "B1.5 GL900 CPEs":                   ("GL900CPE",  "cpe",        "cpe"),
+    "B1.6 GL900 Enclosures & Bundles":   ("GL900HE",   "standalone", "node"),
     "A2. ML600 Family":                  ("ML600",     "standalone", "node"),
     "A2.1 ML600D Family":                ("ML600D",    "din",        "din"),
     "A4.1 Shelves":                      ("CHASSIS",   "chassis",    "chassis"),
@@ -105,8 +111,8 @@ def iface_for(cat, comment, model):
     price-list text, so treat as a hint, not a spec."""
     c = (comment or '') + ' ' + model
     lo = c.lower()
-    gl9000 = cat.startswith(('A1.2', 'A1.3'))
-    gl900  = cat.startswith(('A1.4', 'A1.5'))
+    gl9000 = cat.startswith(('B1.2', 'B1.3'))
+    gl900  = cat.startswith(('B1.4', 'B1.5', 'B1.6'))
     coax   = gl9000 or bool(re.search(r'g\.hn|coax', lo)) and not gl900
     copper = bool(re.search(r'\d+\s*pairs?', lo)) or gl900 or cat.startswith('A9')
     fiber  = bool(re.search(r'sfp|base-fx|base-f\b', lo))

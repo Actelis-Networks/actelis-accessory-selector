@@ -16,7 +16,7 @@ const LOGO = "https://actelis.com/wp-content/uploads/2021/10/a_logo-1.gif";
 // build targets NA only, so the accessory data in ari.js is pre-filtered to NA
 // and the region is fixed rather than selectable — offering other regions would
 // imply a catalog we haven't loaded.
-const REGION = "North America (NA)";
+const REGION = "Commercial (North America)";
 // Scroll the page to the configurator after committing/editing a device. Guarded
 // because jsdom (tests) and iframes may not implement scrollTo.
 function scrollTop() {

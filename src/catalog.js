@@ -20,7 +20,7 @@
 
 import { POOL, attrsOf } from "./ari.js";
 import { DEVICE_ROWS } from "./devices.js";
-import { curateOptions } from "./compat.js";
+import { curateOptions, matrixAccessoriesFor } from "./compat.js";
 
 // ─── Datasheet destinations (real, stable Actelis URLs) ──────────────────────
 const DS_PRODUCTS = "https://actelis.com/actelis-products/products-technology/";
@@ -50,363 +50,410 @@ const ds = (fam) => DATASHEETS[fam] || DS_PRODUCTS;
 //  total, so an unpriced item never silently reads as $0.
 // ════════════════════════════════════════════════════════════════════════════
 export const PRICES = {
-  "501RG0140": 3148,  // GL830-8O
-  "501RG0144": 2921,  // GL830-8R
-  "501RG0139": 3748,  // GL830-16O
-  "501RG0143": 3330,  // GL830-16R
-  "501RG0134": 4251,  // GL850L-16O
-  "501RG0135": 3917,  // GL850L-16R
-  "506R61334": 1800,  // GL9110C
-  "506R61342": 1550,  // GL9104C
-  "506R61335": 162,  // GL901CS
-  "506R61337": 110,  // GL93C
-  "506R61336": 257,  // GL93C-W
-  "501RG0302": 1950,  // GL916
-  "501RG0300": 2230,  // GL916-R
-  "501RG0303": 1380,  // GL908
-  "501RG0301": 1680,  // GL908-R
-  "501RG0167": 1120,  // GL904
-  "501RG0168": 1410,  // GL904-R
-  "506R61245": 110,  // GL91
-  "501S61246": 120,  // GL91T
-  "501S61247": 195,  // GL91T-RB
-  "501RG0157": 117,  // GL92
-  "501RG0158": 208,  // GL92-R
-  "510KG0310": 1750,  // GL900E-OR-4
-  "510KG0309": 2260,  // GL900E-OR-8
-  "510KG0308": 2990,  // GL900E-OR-16
-  "501RG0016": 1145,  // ML622
-  "501RG0121": 800,  // ML622i with 24/48Vdc
-  "501RG0046": 1720,  // ML624
-  "501RG0122": 1260,  // ML624i with 24/48Vdc
-  "501RG0067": 2306,  // ML638
-  "501RG0218": 4595,  // ML6416E
-  "501RG0216": 2341,  // ML644E
-  "501RG0116": 3560,  // ML644EL
-  "501RG0217": 3031,  // ML648E
-  "501RG0078": 3308,  // ML650SV
-  "501RG0076": 3748,  // ML654S
-  "501RG0077": 4430,  // ML658S
-  "501RG0477": 3330,  // ML658S Advanced CLK
-  "501RG0106": 1950,  // ML684M
-  "501RG0238": 6090,  // ML6916E (w/o SyncE)
-  "501RG0115": 6665,  // ML6916EL
-  "501RG0111": 6554,  // ML6916EN
-  "501RG0254": 6550,  // ML6916ES
-  "501RG0259": 3679,  // ML698E
-  "501RG0253": 5055,  // ML698ES
-  "501RG0240": 1145,  // ML622D
-  "501RG3240": 1374,  // ML622D (New)
-  "501RG0220": 1950,  // ML684D
-  "501RG3230": 1950,  // ML684D (New)
-  "501RG3255": 1995,  // ML684D-M (12/24V)
-  "501RG3355": 2795,  // ML684DL-M (12/24V)
-  "501RG3358": 2989,  // ML684DLP-M
-  "501RG0232": 2295,  // ML684DTP
-  "501RG0221": 1145,  // ML680DF
-  "501RG3231": 953,  // ML680DF (New)
-  "501RG0236": 1490,  // ML680DFTP
-  "501RG3275": 1489,  // ML680D-M (12/24V)
-  "501RG3375": 2019,  // ML680DL-M (12/24V)
-  "501RG3378": 1410,  // ML680DLP-M
-  "506R00013E": 138,  // AC/DC power supply for GL800 (EU)
-  "506R00013": 138,  // AC/DC power supply for GL800 (NA)
-  "506R00006D": 110,  // AC-DC power supply for ML684D-M (NA)
-  "506R00008": 58,  // AC-DC power supply for GL900/old ML620i (501
-  "506R00006E": 110,  // AC-DC power supply for ML600/ML740/ML530 (EU
-  "506R00006": 110,  // AC-DC power supply for ML600/ML740/ML530 (NA
-  "506R00010": 58,  // AC-DC power supply for new ML620i (501RG012x
-  "506R61185": 184,  // DIN Rail 110-220VAC-24VDC PSU for ML600Dx/ML
-  "506R61181": 156,  // DIN Rail 110-220VAC-24VDC PSU for ML600Dx/ML
-  "506R61191": 225,  // DIN Rail 110-220VAC-48VDC PSU for ML600Dx/ML
-  "506R32110": 2178,  // IP65 Enclosure for ML650S/SV, -48VDC Fiber &
-  "502R05080": 195,  // ML600/ML740/ML530/GL800/GL900 Sleeve Extensi
-  "510R21070": 225,  // Rack Mount Sleeve Kit for two ML600/700/530/
-  "510R21080": 52,  // Wall Mount Kit for ML530/ML600/ML700/GL800/G
-  "510R50955": 98,  // Wall Mount Kit for ML530/ML600/ML700/GL800/G
-  "502R20230": 1127,  // Chassis 200 Shelf
-  "502R02110": 2985,  // Chassis 2000B Shelf, 19 inch (CHS-2000B/19)
-  "503R60042": 10345,  // Service Dispatcher Unit (SDU-450)
-  "503R60043": 11495,  // Service Dispatcher Unit (SDU-450G)
-  "503R60041": 12645,  // Service Dispatcher Unit (SDU-455G)
-  "503R20132": 6325,  // MLU-32DF (Front Access Multi-Line Unit with 
-  "503R20232": 6325,  // MLU-32DR (Rear Access Multi-Line Unit with 3
-  "503R20164": 9195,  // MLU-64DF (Front Access Multi-Line Unit with 
-  "503R20264": 9195,  // MLU-64DR (Rear Access Multi-Line Unit with 6
-  "506R20230": 403,  // AC Power Feed Module (AC-PFM) for CHS-200
-  "510K20230": 115,  // Accessories Kit for CHS-200
-  "506R30060": 633,  // Fan Control Module for CHS-200 (FCM-200)
-  "510R10955": 52,  // Wall Mount Kit for CHS-200, Flat faced
-  "506R61311": 711,  // -48V / 600W Rectifier for ML2300
-  "508R00680": 46,  // Blank Panel Kit (4 blank panels)
-  "506R30070": 685,  // Fan Control Module for CHS-2000B/19(FCM-2000
-  "550A00047": 173,  // Flash Card for SDU-440/G
-  "550A00046": 173,  // Flash Card for SDU-450/G
-  "502F60187A": 110,  // Metal 19” Shelf for rectifier installations 
-  "504R60105": 89,  // Rectifier Cable 110/220V to open-ended for M
-  "503R20270": 2300,  // Streaker card for ML2300 and ML230
-  "510K20270": 2530,  // Streaker card with probe for ML2300 and ML23
-  "506R61254": 1185,  // GL5010-10J2F
-  "506R61252": 1010,  // GL5010-8J2F
-  "506R62107": 1190,  // GL5010-8J2F-P
-  "506R61253": 1222,  // GL5010-8J4F
-  "506R61255": 1580,  // GL5020-8J4F-P
-  "506R61256": 2519,  // GL5020X-8J4F-P
-  "506R61257": 1780,  // GL5030X-8J4F
-  "506R61258": 1940,  // GL5030X-8J4F-P
-  "506R61261": 2359,  // GL5030X-8J4F-P1
-  "506R61262": 2260,  // GL5030X-8J4F-P2
-  "506R61309": 2593,  // GL5060-16J4F-P
-  "506R61264": 2296,  // GL5060X-16J4F
-  "506R61265": 2750,  // GL5060X-16J4F-P
-  "506R61263": 2140,  // GL5070X-8J12F (ML570D - Old P/N 506R62030)
-  "506R62108": 4576,  // GL5080X-4J12F
-  "506R62011": 1470,  // ML5114D
-  "506R62012": 1499,  // ML5114DP
-  "506R61296": 1640,  // GL5010R-8J2F
-  "506R62106": 2659,  // GL5020R-8J4F-P
-  "506R61259": 2550,  // GL5030XR-8J4F
-  "506R61260": 3113,  // GL5030XR-8J4F-P
-  "506R61306": 3230,  // GL5030XR-8J4F-P1
-  "506R61267": 3111,  // GL5060XR-16J4F
-  "506R61268": 3520,  // GL5060XR-16J4F-P
-  "506R61295": 3150,  // GL5070XR-8J12F
-  "506R61270": 5050,  // GL5080XR-4J12F
-  "506R61286": 2750,  // GL6010X-24J4F-DC
-  "506R61287": 2950,  // GL6010X-24J4F-AC
-  "506R61271": 3520,  // GL6010X-24J4F-P-DC
-  "506R61272": 3720,  // GL6010X-24J4F-P-AC
-  "506R61277": 3789,  // GL6020-16J12FC-DC
-  "506R61278": 4009,  // GL6020-16J12FC-AC
-  "506R61283": 3190,  // GL6030-24J4F-P-DC
-  "506R61284": 3330,  // GL6030-24J4F-P-AC
-  "506R61280": 2630,  // GL6031-16J12FC-DC
-  "506R61281": 2950,  // GL6031-16J12FC-AC
-  "506R61289": 3999,  // GL6040X-8J28F-DC (GL2140X-0828-DC - Old P/N 
-  "506R61290": 4320,  // GL6040X-8J28F-AC
-  "501RG0530": 920,  // ML530
-  "501RG0252": 2295,  // ML540E
-  "506R62016": 1460,  // ML540M DC
-  "506R62006": 1680,  // ML540M AC
-  "506R61274": 4520,  // GL6010XR-24J4F-P-DC
-  "506R61275": 4850,  // GL6010XR-24J4F-P-AC
-  "506R61292": 4810,  // GL6040XR-8J28F-DC
-  "506R61293": 5130,  // GL6040XR-8J28F-AC
-  "506R61332": 2800,  // GL7006-4J2F-P
-  "506R61329": 3050,  // GL7010-6J4F-P
-  "506R61330": 3328,  // GL7020-6J4F-P
-  "506R61331": 3790,  // GL7030-6J4F-P
-  "506R0116R": 1299,  // ML632R
-  "506R0146R": 2297,  // ML634R
-  "506R00022": 115,  // 100Base-FX MMF SFP module (2km)
-  "506R61186": 114,  // 100Base-FX SMF SFP module (10km) - hardened
-  "506R00032": 68,  // 100Base-FX SMF SFP module (15km)
-  "506R61213": 103,  // 100/1000Base-T SFP
-  "506R00012": 68,  // 1000Base-SX MMF SFP module (500m)
-  "506R00002": 68,  // 1000Base-LX SMF SFP module (10km)
-  "506R61187": 114,  // 1000Base-LX SMF SFP module (10km) - hardened
-  "506R51750": 287,  // 1000Base-LX SMF SFP module (40Km)
-  "506R61188": 344,  // 1000Base-LX SMF SFP module (40Km) - hardened
-  "506R00042": 103,  // 1000Base-T SFP module
-  "506R61155": 127,  // 2500Base-FX MMF SFP Module (500m)
-  "506R61154": 289,  // 2500Base-FX SMF SFP module (30Km)
-  "506R61235": 147,  // 10G BASE-LR SFP+ Module (10Km)
   "506R61241": 294.4,  // 10G BASE-LR SFP+ Module (40Km)
   "506R61242": 885,  // 10G BASE-LR SFP+ Module (70Km)
-  "506R61164": 87,  // BiDi MM SFP Transceiver for FE port, 2Km, TX
-  "506R61165": 87,  // BiDi MM SFP Transceiver for FE port, 2Km, TX
+  "506R30060": 633,  // Fan Control Module for CHS-200 (FCM-200)
+  "506R61253": 1406,  // GL5010-8J4F
+  "506R61254": 1363,  // GL5010-10J2F
+  "506R61265": 3163,  // GL5060X-16J4F-P
+  "506R61267": 3578,  // GL5060XR-16J4F
+  "506R61268": 4048,  // GL5060XR-16J4F-P
+  "506R61270": 5808,  // GL5080XR-4J12F
+  "506R61271": 4048,  // GL6010X-24J4F-P-DC
+  "506R61272": 4278,  // GL6010X-24J4F-P-AC
+  "506R61274": 5198,  // GL6010XR-24J4F-P-DC
+  "506R61275": 5578,  // GL6010XR-24J4F-P-AC
+  "506R61277": 4358,  // GL6020-16J12FC-DC
+  "506R61278": 4611,  // GL6020-16J12FC-AC
+  "506R61283": 3669,  // GL6030-24J4F-P-DC
+  "506R61284": 3830,  // GL6030-24J4F-P-AC
+  "506R61286": 3163,  // GL6010X-24J4F-DC
+  "506R61287": 3393,  // GL6010X-24J4F-AC
+  "506R61289": 4599,  // GL6040X-8J28F-DC (GL2140X-0828-DC - Old P/N 
+  "506R61290": 4968,  // GL6040X-8J28F-AC
+  "506R61292": 5532,  // GL6040XR-8J28F-DC
+  "506R61293": 5900,  // GL6040XR-8J28F-AC
+  "506R61263": 2461,  // GL5070X-8J12F (ML570D - Old P/N 506R62030)
+  "506R61295": 3623,  // GL5070XR-8J12F
+  "506R61245": 110,  // GL91
+  "501S61247": 299,  // GL91T-RB
+  "501RG0134": 4889,  // GL850L-16O
+  "501RG0135": 4505,  // GL850L-16R
+  "501RG0300": 2230,  // GL916-R
+  "501RG0301": 1680,  // GL908-R
+  "501RG0302": 1950,  // GL916
+  "EMSL00111": 15000,  // EMS perpetual TL1 NB Interface License
+  "501RG0303": 1380,  // GL908
+  "501RG0139": 4399,  // GL830-16O
+  "501RG0140": 3621,  // GL830-8O
+  "501RG0142": 3946,  // GL850L-8R
+  "501RG0143": 3830,  // GL830-16R
+  "501RG0144": 3360,  // GL830-8R
+  "501RG0146": 3329,  // GL820-4B
+  "506R00013": 138,  // AC/DC power supply for GL800 (NA)
+  "501RG0145": 2997,  // GL820-2B
+  "501S20494": 1096,  // IP68 dome enclosure with 1 XR239SE repeater
+  "501S20495": 2038,  // IP68 dome enclosure with 2 XR239SE repeaters
+  "501S20496": 1650,  // IP65 enclosure with 1 XR239SE repeater
+  "501S20502": 1743,  // IP65 enclosure with wall clip and 1 XR239SE 
+  "506R62106": 3058,  // GL5020R-8J4F-P
+  "506R62108": 5263,  // GL5080X-4J12F
+  "506R00006D": 110,  // AC-DC power supply for ML684D-M (NA)
+  "501RG0121": 920,  // ML622i with 24/48Vdc
+  "501RG0122": 1449,  // ML624i with 24/48Vdc
+  "501RG0151": 4299,  // GL820LP-4B
+  "501RG0078": 3805,  // ML650SV
+  "506R32110": 2178,  // IP65 Enclosure for ML650S/SV, -48VDC Fiber &
+  "506R61311": 711,  // -48V / 600W Rectifier for ML2300
+  "504R60105": 89,  // Rectifier Cable 110/220V to open-ended for M
+  "502F60187A": 159,  // Metal 19” Shelf for rectifier installations 
+  "EMSL40118": 15000,  // EMS perpetual REST NB Interface License for 
+  "EMSL40119": 10000,  // Bundle of 5 additional EMS clients
+  "501RG0016": 1317,  // ML622
+  "501RG0046": 1978,  // ML624
+  "501RG0067": 2652,  // ML638
+  "501RG0076": 4311,  // ML654S
+  "501RG0077": 5095,  // ML658S
+  "501RG0106": 2243,  // ML684M
+  "501RG0111": 7538,  // ML6916EN
+  "501RG0115": 7665,  // ML6916EL
+  "501RG0116": 4094,  // ML644EL
+  "501RG0217": 3486,  // ML648E
+  "501RG0218": 5285,  // ML6416E
+  "501RG0232": 2640,  // ML684DTP
+  "501RG0238": 7004,  // ML6916E (w/o SyncE)
+  "501RG0253": 5814,  // ML698ES
+  "501RG0254": 7533,  // ML6916ES
+  "501RG0259": 4231,  // ML698E
+  "501RG0530": 1058,  // ML530
+  "501RG2097": 1449,  // XR239SE Repeater - No Rewiring
+  "501RG2099": 1697,  // PFU-8 Rev D
+  "501RG3230": 2243,  // ML684D (New)
+  "501RG3231": 1096,  // ML680DF (New)
+  "501RG3240": 1581,  // ML622D (New)
+  "501RG3255": 2295,  // ML684D-M (12/24V)
+  "501RG3355": 3215,  // ML684DL-M (12/24V)
+  "501RG3358": 3438,  // ML684DLP-M
+  "501RG3375": 2322,  // ML680DL-M (12/24V)
+  "501RG3378": 1622,  // ML680DLP-M
+  "501S20394": 3638,  // ML638 Rackmount kit
+  "501S20435": 25902,  // ML2300 Bundle: CHS-2000B/19" + SDU-450 + MLU
+  "501S20436": 23766,  // ML230 Bundle: CHS-200/19" + SDU-450 + MLU-64
+  "501S20441": 23766,  // ML230 Bundle: CHS-200/19" + SDU-450 + MLU-64
+  "501S20442": 20467,  // ML230 Bundle: CHS-200/19" + SDU-450 + MLU-32
+  "501S20443": 20467,  // ML230 Bundle: CHS-200/19" + SDU-450 + MLU-32
+  "501S20444": 25089,  // ML230 Bundle: CHS-200/19" + SDU-450G + MLU-6
+  "501S20445": 21790,  // ML230 Bundle: CHS-200/19" + SDU-450G + MLU-3
+  "501S20446": 21790,  // ML230 Bundle: CHS-200/19" + SDU-450G + MLU-3
+  "501S20447": 25902,  // ML2300 Bundle: CHS-2000B/19" + SDU-450 + MLU
+  "501S20448": 22603,  // ML2300 Bundle: CHS-2000B/19" + SDU-450 + MLU
+  "501S20449": 22603,  // ML2300 Bundle: CHS-2000B/19" + SDU-450 + MLU
+  "501S20450": 27224,  // ML2300 Bundle: CHS-2000B/19" + SDU-450G + ML
+  "501S20451": 23925,  // ML2300 Bundle: CHS-2000B/19" + SDU-450G + ML
+  "501S20452": 23925,  // ML2300 Bundle: CHS-2000B/19" + SDU-450G + ML
+  "501S20455": 27224,  // ML2300 Bundle: CHS-2000B/19" + SDU-450G + ML
+  "501S20456": 25089,  // ML230 Bundle: CHS-200/19" + SDU-450G + MLU-6
+  "502R02110": 3433,  // Chassis 2000B Shelf, 19 inch (CHS-2000B/19)
+  "502R05080": 296,  // ML600/ML740/ML530/GL800/GL900 Sleeve Extensi
+  "502R20230": 2529,  // Chassis 200 Shelf
+  "503R20132": 7274,  // MLU-32DF (Front Access Multi-Line Unit with 
+  "503R20164": 10575,  // MLU-64DF (Front Access Multi-Line Unit with 
+  "503R20232": 7274,  // MLU-32DR (Rear Access Multi-Line Unit with 3
+  "503R20264": 10575,  // MLU-64DR (Rear Access Multi-Line Unit with 6
+  "503R20270": 2300,  // Streaker card for ML2300 and ML230
+  "503R60042": 11897,  // Service Dispatcher Unit (SDU-450)
+  "503R60043": 13220,  // Service Dispatcher Unit (SDU-450G)
+  "503RG3088": 863,  // ABA LP ER 2.0
+  "503RG3104": 920,  // VBA 3.0
+  "503RG3107": 966,  // VBA 3.0E
+  "503RG3110": 805,  // ABA 3.0
+  "503RG3111": 851,  // ABA 3.0E
+  "503RG4080": 345,  // BBA Flash Tool
+  "504R06012": 72,  // ML600-PFU MLP cable (8xRJ45->DB25) 0.3m
+  "504R06017": 98,  // ML600-PFU MLP cable (8xRJ45->DB25) 3m
+  "504R06055": 76,  // Chassis-PFU MGMT cable (DB9/F->RJ45) 3m
+  "504R06060": 20,  // ML600 to PFU MGMT Cable (RJ45-RJ45) 0.3m/1ft
+  "504R06065": 12,  // ML600 to PFU Alarm Cable 0.3m/1ft
+  "504R20010": 25,  // Craft i/f cable, DB-9 con. both ends, (12ft/
+  "504R20043": 41,  // PWR/GND Harness - 20ft/6m open ended, 48VDC 
+  "504R20047": 97,  // PWR/GND Harness - 20ft/6m open ended, 48VDC 
+  "504R20060": 232,  // Alarm Cable, 50ft/15m solid wire 24AWG, DB-1
+  "504R20110": 46,  // DSL Quad Cable, 4xRJ-45 to open end, solid w
+  "504R20120": 69,  // DSL Octal Cable, 8xRJ-45 to open end, solid 
+  "504R20140": 173,  // DSL Quad Cable, 4xRJ-45 to open end, solid w
+  "504R20160": 230,  // DSL Octal Cable, 8xRJ-45 to open end, solid 
+  "504R20180": 317,  // DSL Octal cable, 8xRJ-45 to open end, solid 
+  "504R24001": 196,  // Y-Cable: Champ-64 Plug to 2 X Champ-50 conne
+  "504R24014": 76,  // PFU-8 to MDF Cable (DB-25 to 8-pairs Open En
+  "504R24016": 159,  // PFU-8 to MDF Cable (DB-25 to 8-pairs Open En
+  "504R24017": 115,  // PFU-8 to MDF Cable (DB-25 to 8-pairs Open En
+  "504R60060": 269,  // Copper Loop 64-pairs DIN Connector, US Color
+  "504R60062": 699,  // Copper Loop 64-pairs DIN Connector, US Color
+  "504R60063": 942,  // Copper Loop 64-pairs DIN Connector, US Color
+  "504R60064": 173,  // Y-Cable: DIN-128 Plug to 2 X Champ-64 connec
+  "504R60088": 449,  // Copper Loop 64-pairs FCI Connector, US Color
+  "504R60094": 26,  // ML620i DC Power Cable; 2.5m
+  "504R60098": 92,  // DSL Octal Dual Port Cable, 8xRJ-45, open end
+  "504R60099": 154,  // ML6x16-PFU MLP Cable (8xRJ45->2xDB25), 3m
+  "504R60100": 253,  // DSL Octal Dual Port Cable, 8xRJ-45, open end
+  "504R60101": 46,  // DSL dual port cable 2 X RJ45 to open end sol
+  "504R60102": 23,  // DB9 to RJ45 RS232 adapter / cable
+  "504R60106": 23,  // Mgmt/Serial Server adapter, 15cm, RS232/V.24
+  "504R60107": 23,  // Serial Server cable 1.5m , RS-422/485, RJ45-
+  "504R60108": 23,  // Mgmt/Serial Server adapter, 15cm, RS-232/V.2
+  "504R60109": 23,  // Craft2 i/f cable, Mini-jack to DB9M, 1.5m
+  "504R60110": 23,  // PFU MGMT cable for ML680Dx models
+  "504R60119": 31,  // Serial Server cable 1.5m for new D series, R
+  "504R60120": 12,  // Console port cable, RJ45 to DB9 , (12ft/3.6m
+  "504R60150": 486,  // DSL Octal Dual Port Cable, 8xRJ-45, open end
+  "506R00002": 68,  // 1000Base-LX SMF SFP module (10km)
+  "506R00006": 110,  // AC-DC power supply for ML600/ML740/ML530 (NA
+  "506R00006E": 110,  // AC-DC power supply for ML600/ML740/ML530 (EU
+  "506R00008": 58,  // AC-DC power supply for GL900/old ML620i (501
+  "506R00010": 58,  // AC-DC power supply for new ML620i (501RG012x
+  "506R00012": 68,  // 1000Base-SX MMF SFP module (500m)
+  "506R00022": 115,  // 100Base-FX MMF SFP module (2km)
+  "506R00032": 68,  // 100Base-FX SMF SFP module (15km)
+  "506R00042": 103,  // 1000Base-T SFP module
+  "506R0116R": 1494,  // ML632R
+  "506R0146R": 2642,  // ML634R
+  "506R20230": 599,  // AC Power Feed Module (AC-PFM) for CHS-200
+  "506R30070": 685,  // Fan Control Module for CHS-2000B/19(FCM-2000
+  "506R32060": 1380,  // Enclosure w/X-pair, Pole/Wall mount
+  "506R32070": 777,  // Enclosure, Local  DC powered , Pole/Wall mou
+  "506R32100": 892,  // Enclosure, Local AC powered, Pole/Wall mount
+  "506R51711": 482,  // CSFP Transceiver 1610nm, GbE, 80km
+  "506R51712": 482,  // CSFP Transceiver, 1550nm GbE, 80km
+  "506R51713": 482,  // CSFP Transceiver, 1570nm GbE, 80km
+  "506R51715": 482,  // CSFP Transceiver, 1530nm GbE, 80km
+  "506R51716": 482,  // CSFP Transceiver, 1510nm GbE, 80km
+  "506R51750": 287,  // 1000Base-LX SMF SFP module (40Km)
+  "506R61151": 1605,  // T3/E3 over Ethernet SFP - 100Base-FX
+  "506R61154": 289,  // 2500Base-FX SMF SFP module (30Km)
+  "506R61155": 127,  // 2500Base-FX MMF SFP Module (500m)
   "506R61158": 87,  // BiDi SM SFP Transceiver for FE port, 20Km, T
   "506R61159": 87,  // BiDi SM SFP Transceiver for FE port, 20Km, T
   "506R61162": 87,  // BiDi SM SFP Transceiver for GE port, 3Km, TX
   "506R61163": 87,  // BiDi SM SFP Transceiver for GE port, 3Km, TX
-  "506R61171": 87,  // BiDi SM CWDM SFP Transceiver for GE port, 20
-  "506R61172": 190,  // BiDi SM CWDM SFP Transceiver for GE port, 20
+  "506R61164": 87,  // BiDi MM SFP Transceiver for FE port, 2Km, TX
+  "506R61165": 87,  // BiDi MM SFP Transceiver for FE port, 2Km, TX
   "506R61169": 225,  // BiDi SM CWDM SFP Transceiver for GE port, 40
   "506R61170": 225,  // BiDi SM CWDM SFP Transceiver for GE port, 40
-  "506R51711": 482,  // CSFP Transceiver 1610nm, GbE, 80km
+  "506R61171": 87,  // BiDi SM CWDM SFP Transceiver for GE port, 20
+  "506R61172": 190,  // BiDi SM CWDM SFP Transceiver for GE port, 20
+  "506R61181": 189,  // DIN Rail 110-220VAC-24VDC PSU for ML600Dx/ML
+  "506R61185": 269,  // DIN Rail 110-220VAC-24VDC PSU for ML600Dx/ML
+  "506R61186": 114,  // 100Base-FX SMF SFP module (10km) - hardened
+  "506R61187": 114,  // 1000Base-LX SMF SFP module (10km) - hardened
+  "506R61188": 344,  // 1000Base-LX SMF SFP module (40Km) - hardened
+  "506R61191": 327,  // DIN Rail 110-220VAC-48VDC PSU for ML600Dx/ML
   "506R61205": 482,  // CSFP Transceiver, 1470nm GbE, 80km
   "506R61206": 482,  // CSFP Transceiver, 1490nm GbE, 80km
-  "506R51716": 482,  // CSFP Transceiver, 1510nm GbE, 80km
-  "506R51715": 482,  // CSFP Transceiver, 1530nm GbE, 80km
-  "506R51712": 482,  // CSFP Transceiver, 1550nm GbE, 80km
-  "506R51713": 482,  // CSFP Transceiver, 1570nm GbE, 80km
   "506R61207": 482,  // CSFP Transceiver, 1590nm GbE, 80km
-  "506R61151": 1605,  // T3/E3 over Ethernet SFP - 100Base-FX
-  "504R60060": 237,  // Copper Loop 64-pairs DIN Connector, US Color
-  "504R60062": 657,  // Copper Loop 64-pairs DIN Connector, US Color
-  "504R60063": 733,  // Copper Loop 64-pairs DIN Connector, US Color
-  "504R60088": 449,  // Copper Loop 64-pairs FCI Connector, US Color
-  "504R60101": 46,  // DSL dual port cable 2 X RJ45 to open end sol
-  "504R20160": 230,  // DSL Octal Cable, 8xRJ-45 to open end, solid 
-  "504R20120": 69,  // DSL Octal Cable, 8xRJ-45 to open end, solid 
-  "504R20180": 317,  // DSL Octal cable, 8xRJ-45 to open end, solid 
-  "504R60100": 253,  // DSL Octal Dual Port Cable, 8xRJ-45, open end
-  "504R60098": 92,  // DSL Octal Dual Port Cable, 8xRJ-45, open end
-  "504R60150": 486,  // DSL Octal Dual Port Cable, 8xRJ-45, open end
-  "504R20140": 173,  // DSL Quad Cable, 4xRJ-45 to open end, solid w
-  "504R20110": 46,  // DSL Quad Cable, 4xRJ-45 to open end, solid w
-  "504R06012": 72,  // ML600-PFU MLP cable (8xRJ45->DB25) 0.3m
-  "504R06017": 92,  // ML600-PFU MLP cable (8xRJ45->DB25) 3m
-  "504R60099": 115,  // ML6x16-PFU MLP Cable (8xRJ45->2xDB25), 3m
-  "504R24014": 52,  // PFU-8 to MDF Cable (DB-25 to 8-pairs Open En
-  "504R24015": 80,  // PFU-8 to MDF Cable (DB-25 to 8-pairs Open En
-  "504R24016": 104,  // PFU-8 to MDF Cable (DB-25 to 8-pairs Open En
-  "504R24017": 115,  // PFU-8 to MDF Cable (DB-25 to 8-pairs Open En
-  "504R24001": 80,  // Y-Cable: Champ-64 Plug to 2 X Champ-50 conne
-  "504R60064": 173,  // Y-Cable: DIN-128 Plug to 2 X Champ-64 connec
-  "504R60074": 242,  // Y-Cable: DIN-128 Plug to 2 X Champ-64 connec
-  "504R20060": 41,  // Alarm Cable, 50ft/15m solid wire 24AWG, DB-1
-  "504R06055": 76,  // Chassis-PFU MGMT cable (DB9/F->RJ45) 3m
-  "504R60120": 12,  // Console port cable, RJ45 to DB9 , (12ft/3.6m
-  "504R20010": 12,  // Craft i/f cable, DB-9 con. both ends, (12ft/
-  "504R60109": 23,  // Craft2 i/f cable, Mini-jack to DB9M, 1.5m
-  "504R60102": 23,  // DB9 to RJ45 RS232 adapter / cable
-  "182K11030": 69,  // Edge Connector for XR-239 Repeater
-  "504R60106": 23,  // Mgmt/Serial Server adapter, 15cm, RS232/V.24
-  "504R60108": 23,  // Mgmt/Serial Server adapter, 15cm, RS-232/V.2
-  "504R06065": 12,  // ML600 to PFU Alarm Cable 0.3m/1ft
-  "504R06060": 20,  // ML600 to PFU MGMT Cable (RJ45-RJ45) 0.3m/1ft
-  "504R60052": 23,  // ML650S E1/T1-Clock splitter cable (0.5m/1.6f
-  "504R60110": 23,  // PFU MGMT cable for ML680Dx models
-  "504R60107": 23,  // Serial Server cable 1.5m , RS-422/485, RJ45-
-  "504R60119": 23,  // Serial Server cable 1.5m for new D series, R
-  "504R60094": 23,  // ML620i DC Power Cable; 2.5m
-  "504R20047": 41,  // PWR/GND Harness - 20ft/6m open ended, 48VDC 
-  "504R20043": 41,  // PWR/GND Harness - 20ft/6m open ended, 48VDC 
+  "506R61213": 164,  // 100/1000Base-T SFP
+  "506R61235": 147,  // 10G BASE-LR SFP+ Module (10Km)
+  "506R62006": 1932,  // ML540M AC
+  "506R62011": 1691,  // ML5114D
+  "506R62016": 1679,  // ML540M DC
+  "508R00680": 97,  // Blank Panel Kit (4 blank panels)
+  "510K00060": 23,  // Accessories Kit for ML600/ML700/ML530
+  "510K14497": 1582,  // Kit for XR239SE- AD14 - Straight Rewiring - 
+  "510K14597": 1582,  // Kit for XR239SE- AD14 - XConnect - Customer 
+  "510K20099": 1799,  // Kit for PFU-8 Rev D to ML600
+  "510K20230": 115,  // Accessories Kit for CHS-200
+  "510K20270": 2530,  // Streaker card with probe for ML2300 and ML23
+  "510K31032": 1231,  // Single slot StreamLine enclosure and ABA 3.0
+  "510K31033": 1277,  // Single slot StreamLine enclosure and ABA 3.0
+  "510K31034": 1346,  // Single slot StreamLine enclosure and VBA 3.0
+  "510K31035": 1392,  // Single slot StreamLine enclosure and VBA 3.0
+  "510K31036": 1507,  // Single slot StreamLine enclosure and VBA 3.0
+  "510K31037": 1288,  // Single slot StreamLine enclosure and ABA 2.0
+  "510K31220": 403,  // E2-EL - 2 Slot/4 port BBA Enclosure with Exp
+  "510KG0064": 3751,  // ML648E kit
+  "510KG0065": 5549,  // ML6416E kit
+  "510KG6241": 2315,  // ML624 Kit
+  "510KG6381": 3016,  // ML638 Kit
+  "510R10955": 96,  // Wall Mount Kit for CHS-200, Flat faced
+  "510R21070": 225,  // Rack Mount Sleeve Kit for two ML600/700/530/
+  "510R21080": 52,  // Wall Mount Kit for ML530/ML600/ML700/GL800/G
+  "510R50955": 98,  // Wall Mount Kit for ML530/ML600/ML700/GL800/G
+  "550A00046": 173,  // Flash Card for SDU-450/G
+  "550A00047": 173,  // Flash Card for SDU-440/G
+  "EMSL00105": 87,  // EMS 3.X Node License for PTP Configuration
+  "EMSL00106": 1093,  // EMS 3.X Node License for ML1300/ML2300 PTMP
+  "EMSL00107": 403,  // EMS 3.X Node License for ML130/ML230/ML698(E
+  "EMSL00109": 25000,  // EMS perpetual SNMP NB Interface License
+  "EMSL00110": 4000,  // EMS perpetual Redundancy License per 100 NEs
+  "EMSL00113": 200,  // EMS Annual SNMP NE Licenses - up to 10 Devic
+  "EMSL00114": 1000,  // EMS Annual SNMP NE Licenses - up to 50 Devic
+  "EMSL00115": 1800,  // EMS Annual SNMP NE Licenses - up to 100 Devi
+  "EMSL00116": 9000,  // EMS Annual SNMP NE Licenses - up to 500 Devi
+  "EMSL40111": 6000,  // EMS perpetual PM and statistics license per 
+  "EMSL40112": 4000,  // EMS perpetual Topology View license per 100 
+  "506R61329": 3508,  // GL7010-6J4F-P
+  "506R61330": 3828,  // GL7020-6J4F-P
+  "506R61331": 4359,  // GL7030-6J4F-P
+  "506R61332": 3220,  // GL7006-4J2F-P
+  "EMSL00142": 7000,  // Perpetual license for EMS alarm email notifi
+  "EMSL00143": 20000,  // Perpetual license for EMS security package
+  "506R61309": 2982,  // GL5060-16J4F-P
+  "506R61334": 995,  // GL9110C
+  "506R61335": 149,  // GL901CS
+  "506R61336": 299,  // GL93C-W
+  "506R61337": 134,  // GL93C
+  "506R61342": 1699,  // GL9104C
+  "501S61246": 120,  // GL91T
+  "506R61365": 165,  // GL93C-P
+  "EMSL00147": 50,  // MetaASSIST Basic EMS Right-to-Use beyond 100
+  "506R61252": 1162,  // GL5010-8J2F - Extended leadtime – contact Ac
+  "506R62107": 1369,  // GL5010-8J2F-P - Extended leadtime – contact 
+  "506R61348": 690,  // GL5010K-5J1F-P - Extended leadtime – contact
+  "506R61349": 919,  // GL5010K-8J2F-P - Extended leadtime – contact
+  "506R61255": 1817,  // GL5020-8J4F-P - Extended leadtime – contact 
+  "506R61256": 2897,  // GL5020X-8J4F-P - Extended leadtime – contact
+  "506R61257": 2047,  // GL5030X-8J4F - Extended leadtime – contact A
+  "506R61258": 2231,  // GL5030X-8J4F-P - Extended leadtime – contact
+  "506R61262": 2599,  // GL5030X-8J4F-P2 - Extended leadtime – contac
+  "506R61264": 2641,  // GL5060X-16J4F - Extended leadtime – contact 
+  "506R61296": 1886,  // GL5010R-8J2F - Extended leadtime – contact A
+  "506R61259": 2933,  // GL5030XR-8J4F - Extended leadtime – contact 
+  "506R61306": 3715,  // GL5030XR-8J4F-P1 - Extended leadtime – conta
+  "506R61280": 3025,  // GL6031-16J12FC-DC - Extended leadtime – cont
+  "506R61281": 3393,  // GL6031-16J12FC-AC - Extended leadtime – cont
+  "506R61354": 16.95,  // GL9-SPL4
+  "506R61260": 3580,  // GL5030XR-8J4F-P - Extended leadtime – contac
+  "506R61261": 2713,  // GL5030X-8J4F-P1 - Extended leadtime – contac
+  "506R61353": 28.95,  // GL9-SPL8
+  "506R61360": 63,  // GL9-DPX42
+  "506R61350": 2645,  // GL6010KX-24J4F-P
+  "506R61355": 9.3,  // GL9-SPL2
+  "506R61359": 63,  // GL9-DPX85
+  "506R61356": 63,  // GL9-DPX204
+  "504R60127": 2.6,  // GL9-CBL30
+  "504R60122": 4.5,  // GL9-CBL90
+  "506R61358": 1,  // Coax Terminator 75Ω
+  "506R61357": 5.7,  // USB 5V-to-12V Power Cable
+  "506R61351": 372.6,  // 10G SFP+ Aggregation Switch
+  "501RG0186": 4139,  // GL880LP-4B
+  "501RG0188": 3800,  // GL880P-4B
+  "501RG0189": 3600,  // GL880-4B
 };
 
 // Per-part datasheet PDFs, straight from the price list's link column.
 // A part with no entry falls back to its product-family page (see ds()).
 export const DATASHEET_URL = {
-  "501RG0140": "https://actelis.com/download/591/gigaline-gl8xx-gigabit-to-hard-to-reach-locations-fiber-g-fast-and-vdsl2/24841/gl800_-data-sheet-170221.pdf",
-  "501RG0144": "https://actelis.com/download/591/gigaline-gl8xx-gigabit-to-hard-to-reach-locations-fiber-g-fast-and-vdsl2/24841/gl800_-data-sheet-170221.pdf",
-  "501RG0139": "https://actelis.com/download/591/gigaline-gl8xx-gigabit-to-hard-to-reach-locations-fiber-g-fast-and-vdsl2/24841/gl800_-data-sheet-170221.pdf",
-  "501RG0143": "https://actelis.com/download/591/gigaline-gl8xx-gigabit-to-hard-to-reach-locations-fiber-g-fast-and-vdsl2/24841/gl800_-data-sheet-170221.pdf",
+  "506R30060": "https://actelis.com/portfolio/ethernet-aggregation-switch-portfolio/",
+  "506R61253": "https://actelis.com/download/684/gigaline-gl5xxx-industrial-fiber-switches-din-rail/33639/gl5010-data-sheet.pdf",
+  "506R61254": "https://actelis.com/download/684/gigaline-gl5xxx-industrial-fiber-switches-din-rail/33639/gl5010-data-sheet.pdf",
+  "506R61265": "https://actelis.com/download/684/gigaline-gl5xxx-industrial-fiber-switches-din-rail/33628/gl5060x-data-sheet.pdf",
+  "506R61267": "https://actelis.com/download/684/gigaline-gl5xxx-industrial-fiber-switches-din-rail/33626/gl5060xr-data-sheet.pdf",
+  "506R61268": "https://actelis.com/download/684/gigaline-gl5xxx-industrial-fiber-switches-din-rail/33626/gl5060xr-data-sheet.pdf",
+  "506R61270": "https://actelis.com/download/684/gigaline-gl5xxx-industrial-fiber-switches-din-rail/33623/gl5080xr-data-sheet.pdf",
+  "506R61271": "https://actelis.com/download/683/gigaline-gl6xxx-industrial-fiber-switches-rack-mounted/33637/gl6010x-data-sheet.pdf",
+  "506R61272": "https://actelis.com/download/683/gigaline-gl6xxx-industrial-fiber-switches-rack-mounted/33637/gl6010x-data-sheet.pdf",
+  "506R61274": "https://actelis.com/wp-content/uploads/2023/06/GL6010XR-Data-Sheet.pdf",
+  "506R61275": "https://actelis.com/wp-content/uploads/2023/06/GL6010XR-Data-Sheet.pdf",
+  "506R61283": "https://actelis.com/wp-content/uploads/2023/06/GL6030-Data-Sheet.pdf",
+  "506R61284": "https://actelis.com/wp-content/uploads/2023/06/GL6030-Data-Sheet.pdf",
+  "506R61286": "https://actelis.com/download/683/gigaline-gl6xxx-industrial-fiber-switches-rack-mounted/33637/gl6010x-data-sheet.pdf",
+  "506R61287": "https://actelis.com/download/683/gigaline-gl6xxx-industrial-fiber-switches-rack-mounted/33637/gl6010x-data-sheet.pdf",
+  "506R61289": "https://actelis.com/wp-content/uploads/2023/06/GL6040X-Data-Sheet.pdf",
+  "506R61290": "https://actelis.com/wp-content/uploads/2023/06/GL6040X-Data-Sheet.pdf",
+  "506R61292": "https://actelis.com/wp-content/uploads/2023/06/GL6040XR-Data-Sheet.pdf",
+  "506R61293": "https://actelis.com/wp-content/uploads/2023/06/GL6040XR-Data-Sheet.pdf",
+  "506R61263": "https://actelis.com/download/684/gigaline-gl5xxx-industrial-fiber-switches-din-rail/33631/gl5070x-data-sheet.pdf",
+  "506R61295": "https://actelis.com/download/684/gigaline-gl5xxx-industrial-fiber-switches-din-rail/33630/gl5070xr-data-sheet.pdf",
+  "506R61245": "https://actelis.com/wp-content/uploads/2023/09/Actelis-GL900-In-Building-Fiber-Extension-Brochure_web.pdf",
+  "501S61247": "https://actelis.com/wp-content/uploads/2023/09/Actelis-GL900-In-Building-Fiber-Extension-Brochure_web.pdf",
   "501RG0134": "https://actelis.com/download/591/gigaline-gl8xx-gigabit-to-hard-to-reach-locations-fiber-g-fast-and-vdsl2/24841/gl800_-data-sheet-170221.pdf",
   "501RG0135": "https://actelis.com/download/591/gigaline-gl8xx-gigabit-to-hard-to-reach-locations-fiber-g-fast-and-vdsl2/24841/gl800_-data-sheet-170221.pdf",
-  "506R61334": "https://actelis.com/wp-content/uploads/2025/10/GL910C-Data-Sheet.pdf",
-  "506R61342": "https://actelis.com/wp-content/uploads/2026/03/GL9104C-data-sheet.pdf",
-  "506R61335": "https://actelis.com/wp-content/uploads/2025/10/GL910C-Data-Sheet.pdf",
-  "506R61337": "https://actelis.com/wp-content/uploads/2026/03/GL93C-Data-sheet.pdf",
-  "506R61336": "https://actelis.com/wp-content/uploads/2025/11/GL93C-W-Data-Sheet.pdf",
-  "501RG0302": "https://actelis.com/wp-content/uploads/2023/09/Actelis-GL900-In-Building-Fiber-Extension-Brochure_web.pdf",
   "501RG0300": "https://actelis.com/wp-content/uploads/2023/09/Actelis-GL900-In-Building-Fiber-Extension-Brochure_web.pdf",
-  "501RG0303": "https://actelis.com/wp-content/uploads/2023/09/Actelis-GL900-In-Building-Fiber-Extension-Brochure_web.pdf",
   "501RG0301": "https://actelis.com/wp-content/uploads/2023/09/Actelis-GL900-In-Building-Fiber-Extension-Brochure_web.pdf",
-  "501RG0167": "https://actelis.com/wp-content/uploads/2023/09/Actelis-GL900-In-Building-Fiber-Extension-Brochure_web.pdf",
-  "501RG0168": "https://actelis.com/wp-content/uploads/2023/09/Actelis-GL900-In-Building-Fiber-Extension-Brochure_web.pdf",
-  "506R61245": "https://actelis.com/wp-content/uploads/2023/09/Actelis-GL900-In-Building-Fiber-Extension-Brochure_web.pdf",
-  "501S61246": "https://actelis.com/wp-content/uploads/2023/09/Actelis-GL900-In-Building-Fiber-Extension-Brochure_web.pdf",
-  "501S61247": "https://actelis.com/wp-content/uploads/2023/09/Actelis-GL900-In-Building-Fiber-Extension-Brochure_web.pdf",
-  "501RG0157": "https://actelis.com/wp-content/uploads/2023/09/Actelis-GL900-In-Building-Fiber-Extension-Brochure_web.pdf",
-  "501RG0158": "https://actelis.com/wp-content/uploads/2023/09/Actelis-GL900-In-Building-Fiber-Extension-Brochure_web.pdf",
-  "510KG0310": "https://actelis.com/wp-content/uploads/2023/09/Actelis-GL900-In-Building-Fiber-Extension-Brochure_web.pdf",
-  "510KG0309": "https://actelis.com/wp-content/uploads/2023/09/Actelis-GL900-In-Building-Fiber-Extension-Brochure_web.pdf",
-  "510KG0308": "https://actelis.com/wp-content/uploads/2023/09/Actelis-GL900-In-Building-Fiber-Extension-Brochure_web.pdf",
-  "501RG0016": "https://actelis.com/download/630/access-devices-ml600xx/24958/ml620-data-sheet-its-022014_16_nl.pdf",
+  "501RG0302": "https://actelis.com/wp-content/uploads/2023/09/Actelis-GL900-In-Building-Fiber-Extension-Brochure_web.pdf",
+  "501RG0303": "https://actelis.com/wp-content/uploads/2023/09/Actelis-GL900-In-Building-Fiber-Extension-Brochure_web.pdf",
+  "501RG0139": "https://actelis.com/download/591/gigaline-gl8xx-gigabit-to-hard-to-reach-locations-fiber-g-fast-and-vdsl2/24841/gl800_-data-sheet-170221.pdf",
+  "501RG0140": "https://actelis.com/download/591/gigaline-gl8xx-gigabit-to-hard-to-reach-locations-fiber-g-fast-and-vdsl2/24841/gl800_-data-sheet-170221.pdf",
+  "501RG0143": "https://actelis.com/download/591/gigaline-gl8xx-gigabit-to-hard-to-reach-locations-fiber-g-fast-and-vdsl2/24841/gl800_-data-sheet-170221.pdf",
+  "501RG0144": "https://actelis.com/download/591/gigaline-gl8xx-gigabit-to-hard-to-reach-locations-fiber-g-fast-and-vdsl2/24841/gl800_-data-sheet-170221.pdf",
+  "506R62106": "https://actelis.com/wp-content/uploads/2023/06/GL5020-Data-Sheet.pdf",
+  "506R62108": "https://actelis.com/download/684/gigaline-gl5xxx-industrial-fiber-switches-din-rail/33623/gl5080xr-data-sheet.pdf",
   "501RG0121": "https://actelis.com/download/630/access-devices-ml600xx/24837/ml620i-_-inc-ml621i-_1_2_4-data-sheet-010116.pdf",
-  "501RG0046": "https://actelis.com/download/630/access-devices-ml600xx/24958/ml620-data-sheet-its-022014_16_nl.pdf",
   "501RG0122": "https://actelis.com/download/630/access-devices-ml600xx/24837/ml620i-_-inc-ml621i-_1_2_4-data-sheet-010116.pdf",
-  "501RG0067": "https://actelis.com/download/630/access-devices-ml600xx/24960/ml630-data-sheet-0418.pdf",
-  "501RG0218": "https://actelis.com/download/630/access-devices-ml600xx/24249/ml640e-data-sheet-092915.pdf",
-  "501RG0216": "https://actelis.com/download/630/access-devices-ml600xx/24249/ml640e-data-sheet-092915.pdf",
-  "501RG0116": "https://actelis.com/download/630/access-devices-ml600xx/24249/ml640e-data-sheet-092915.pdf",
-  "501RG0217": "https://actelis.com/download/630/access-devices-ml600xx/24249/ml640e-data-sheet-092915.pdf",
   "501RG0078": "https://actelis.com/wp-content/uploads/2025/09/ML650SV-Data-Sheet.pdf",
+  "506R61311": "https://actelis.com/portfolio/ethernet-aggregation-switch-portfolio/",
+  "504R60105": "https://actelis.com/portfolio/ethernet-aggregation-switch-portfolio/",
+  "502F60187A": "https://actelis.com/portfolio/ethernet-aggregation-switch-portfolio/",
+  "501RG0016": "https://actelis.com/download/630/access-devices-ml600xx/24958/ml620-data-sheet-its-022014_16_nl.pdf",
+  "501RG0046": "https://actelis.com/download/630/access-devices-ml600xx/24958/ml620-data-sheet-its-022014_16_nl.pdf",
+  "501RG0067": "https://actelis.com/download/630/access-devices-ml600xx/24960/ml630-data-sheet-0418.pdf",
   "501RG0076": "https://actelis.com/wp-content/uploads/2023/10/ML650S-Data-Sheet.pdf",
   "501RG0077": "https://actelis.com/wp-content/uploads/2023/10/ML650S-Data-Sheet.pdf",
-  "501RG0477": "https://actelis.com/wp-content/uploads/2023/10/ML650S-Data-Sheet.pdf",
   "501RG0106": "https://actelis.com/download/630/access-devices-ml600xx/24834/ml684m-data-sheet-its-updated-102020.pdf",
-  "501RG0238": "https://actelis.com/download/632/aggregation-units-ml690x/24828/ml690e_data-sheet-022718.pdf",
-  "501RG0115": "https://actelis.com/download/632/aggregation-units-ml690x/24968/ml690el_16-data-sheet-0520.pdf",
   "501RG0111": "https://actelis.com/download/632/aggregation-units-ml690x/24966/ml690en_-data-sheet-0220.pdf",
+  "501RG0115": "https://actelis.com/download/632/aggregation-units-ml690x/24968/ml690el_16-data-sheet-0520.pdf",
+  "501RG0116": "https://actelis.com/download/630/access-devices-ml600xx/24249/ml640e-data-sheet-092915.pdf",
+  "501RG0217": "https://actelis.com/download/630/access-devices-ml600xx/24249/ml640e-data-sheet-092915.pdf",
+  "501RG0218": "https://actelis.com/download/630/access-devices-ml600xx/24249/ml640e-data-sheet-092915.pdf",
+  "501RG0232": "https://actelis.com/download/322/metalight-ml600dx-industrial-din-rail-product-line/24254/ml684dt_ml684dtp-data-sheet.pdf",
+  "501RG0238": "https://actelis.com/download/632/aggregation-units-ml690x/24828/ml690e_data-sheet-022718.pdf",
+  "501RG0253": "https://actelis.com/download/632/aggregation-units-ml690x/24826/ml690es_8_16-data-sheet-031417.pdf",
   "501RG0254": "https://actelis.com/download/632/aggregation-units-ml690x/24826/ml690es_8_16-data-sheet-031417.pdf",
   "501RG0259": "https://actelis.com/download/632/aggregation-units-ml690x/24828/ml690e_data-sheet-022718.pdf",
-  "501RG0253": "https://actelis.com/download/632/aggregation-units-ml690x/24826/ml690es_8_16-data-sheet-031417.pdf",
-  "501RG0240": "https://actelis.com/download/322/metalight-ml600dx-industrial-din-rail-product-line/24977/ml62xd_ml622d_ml624d-data-sheet_032816.pdf",
+  "501RG0530": "https://actelis.com/download/621/access-device-ml500xx/24975/ml530-data-sheet-updated-070715.pdf",
+  "501RG3231": "https://actelis.com/download/322/metalight-ml600dx-industrial-din-rail-product-line/24252/ml680df-data-sheet-single-and-dual-power-_032816.pdf",
   "501RG3240": "https://actelis.com/download/322/metalight-ml600dx-industrial-din-rail-product-line/24977/ml62xd_ml622d_ml624d-data-sheet_032816.pdf",
-  "501RG0220": "https://actelis.com/download/322/metalight-ml600dx-industrial-din-rail-product-line/28071/ml68xdx_data-sheet-06302022.pdf",
   "501RG3255": "https://actelis.com/download/322/metalight-ml600dx-industrial-din-rail-product-line/41978/ml600dx-m-high-density-industrial-iot-switch.pdf",
   "501RG3355": "https://actelis.com/download/322/metalight-ml600dx-industrial-din-rail-product-line/41978/ml600dx-m-high-density-industrial-iot-switch.pdf",
-  "501RG0232": "https://actelis.com/download/322/metalight-ml600dx-industrial-din-rail-product-line/24254/ml684dt_ml684dtp-data-sheet.pdf",
-  "501RG0221": "https://actelis.com/download/322/metalight-ml600dx-industrial-din-rail-product-line/24252/ml680df-data-sheet-single-and-dual-power-_032816.pdf",
-  "501RG3231": "https://actelis.com/download/322/metalight-ml600dx-industrial-din-rail-product-line/24252/ml680df-data-sheet-single-and-dual-power-_032816.pdf",
-  "501RG0236": "https://actelis.com/download/322/metalight-ml600dx-industrial-din-rail-product-line/24253/ml680dftp_ml680dft-data-sheet.pdf",
-  "501RG3275": "https://actelis.com/download/322/metalight-ml600dx-industrial-din-rail-product-line/41978/ml600dx-m-high-density-industrial-iot-switch.pdf",
   "501RG3375": "https://actelis.com/download/322/metalight-ml600dx-industrial-din-rail-product-line/41978/ml600dx-m-high-density-industrial-iot-switch.pdf",
   "501RG3378": "https://actelis.com/download/322/metalight-ml600dx-industrial-din-rail-product-line/41978/ml600dx-m-high-density-industrial-iot-switch.pdf",
-  "502R20230": "https://actelis.com/download/633/aggregation-units-ml2300x-ml2400x-ml230/24964/ml230-data-sheet-0220.pdf",
   "502R02110": "https://actelis.com/download/633/aggregation-units-ml2300x-ml2400x-ml230/24962/ml2300-data-sheet-022620.pdf",
+  "502R20230": "https://actelis.com/download/633/aggregation-units-ml2300x-ml2400x-ml230/24964/ml230-data-sheet-0220.pdf",
+  "503R20132": "https://actelis.com/portfolio/ethernet-aggregation-switch-portfolio/",
+  "503R20164": "https://actelis.com/portfolio/ethernet-aggregation-switch-portfolio/",
+  "503R20232": "https://actelis.com/portfolio/ethernet-aggregation-switch-portfolio/",
+  "503R20264": "https://actelis.com/portfolio/ethernet-aggregation-switch-portfolio/",
+  "503R20270": "https://actelis.com/portfolio/ethernet-aggregation-switch-portfolio/",
   "503R60042": "https://actelis.com/download/633/aggregation-units-ml2300x-ml2400x-ml230/24963/sdu-data-sheet-updated-031914_16_nl.pdf",
   "503R60043": "https://actelis.com/download/633/aggregation-units-ml2300x-ml2400x-ml230/24963/sdu-data-sheet-updated-031914_16_nl.pdf",
-  "503R60041": "https://actelis.com/download/633/aggregation-units-ml2300x-ml2400x-ml230/24963/sdu-data-sheet-updated-031914_16_nl.pdf",
-  "503R20132": "https://actelis.com/portfolio/ethernet-aggregation-switch-portfolio/",
-  "503R20232": "https://actelis.com/portfolio/ethernet-aggregation-switch-portfolio/",
-  "503R20164": "https://actelis.com/portfolio/ethernet-aggregation-switch-portfolio/",
-  "503R20264": "https://actelis.com/portfolio/ethernet-aggregation-switch-portfolio/",
+  "506R0116R": "https://actelis.com/wp-content/uploads/2023/09/ML630R-Data-Sheet.pdf",
+  "506R0146R": "https://actelis.com/wp-content/uploads/2023/09/ML630R-Data-Sheet.pdf",
   "506R20230": "https://actelis.com/portfolio/ethernet-aggregation-switch-portfolio/",
-  "510K20230": "https://actelis.com/portfolio/ethernet-aggregation-switch-portfolio/",
-  "506R30060": "https://actelis.com/portfolio/ethernet-aggregation-switch-portfolio/",
-  "510R10955": "https://actelis.com/portfolio/ethernet-aggregation-switch-portfolio/",
-  "506R61311": "https://actelis.com/portfolio/ethernet-aggregation-switch-portfolio/",
-  "508R00680": "https://actelis.com/portfolio/ethernet-aggregation-switch-portfolio/",
   "506R30070": "https://actelis.com/portfolio/ethernet-aggregation-switch-portfolio/",
-  "550A00047": "https://actelis.com/portfolio/ethernet-aggregation-switch-portfolio/",
-  "550A00046": "https://actelis.com/portfolio/ethernet-aggregation-switch-portfolio/",
-  "502F60187A": "https://actelis.com/portfolio/ethernet-aggregation-switch-portfolio/",
-  "504R60105": "https://actelis.com/portfolio/ethernet-aggregation-switch-portfolio/",
-  "503R20270": "https://actelis.com/portfolio/ethernet-aggregation-switch-portfolio/",
+  "506R62006": "https://actelis.com/download/621/access-device-ml500xx/24976/ml540m_ml560m_200102.pdf",
+  "506R62011": "https://actelis.com/download/631/metalight-ml500dx-industrial-din-rail/25110/ml510d_ml5114d_ml5114dp-data-sheet-0421-2.pdf",
+  "506R62016": "https://actelis.com/download/621/access-device-ml500xx/24976/ml540m_ml560m_200102.pdf",
+  "508R00680": "https://actelis.com/portfolio/ethernet-aggregation-switch-portfolio/",
+  "510K20230": "https://actelis.com/portfolio/ethernet-aggregation-switch-portfolio/",
   "510K20270": "https://actelis.com/portfolio/ethernet-aggregation-switch-portfolio/",
-  "506R61254": "https://actelis.com/download/684/gigaline-gl5xxx-industrial-fiber-switches-din-rail/33639/gl5010-data-sheet.pdf",
+  "510R10955": "https://actelis.com/portfolio/ethernet-aggregation-switch-portfolio/",
+  "550A00046": "https://actelis.com/portfolio/ethernet-aggregation-switch-portfolio/",
+  "550A00047": "https://actelis.com/portfolio/ethernet-aggregation-switch-portfolio/",
+  "506R61329": "https://actelis.com/wp-content/uploads/2025/09/GL7000-Data-Sheet.pdf",
+  "506R61330": "https://actelis.com/wp-content/uploads/2025/09/GL7000-Data-Sheet.pdf",
+  "506R61331": "https://actelis.com/wp-content/uploads/2025/09/GL7000-Data-Sheet.pdf",
+  "506R61332": "https://actelis.com/wp-content/uploads/2025/09/GL7000-Data-Sheet.pdf",
+  "506R61309": "https://actelis.com/download/684/gigaline-gl5xxx-industrial-fiber-switches-din-rail/33628/gl5060x-data-sheet.pdf",
+  "506R61334": "https://actelis.com/wp-content/uploads/2025/10/GL910C-Data-Sheet.pdf",
+  "506R61335": "https://actelis.com/wp-content/uploads/2025/10/GL910C-Data-Sheet.pdf",
+  "506R61336": "https://actelis.com/wp-content/uploads/2025/11/GL93C-W-Data-Sheet.pdf",
+  "506R61337": "https://actelis.com/wp-content/uploads/2026/03/GL93C-Data-sheet.pdf",
+  "506R61342": "https://actelis.com/wp-content/uploads/2026/03/GL9104C-data-sheet.pdf",
+  "501S61246": "https://actelis.com/wp-content/uploads/2023/09/Actelis-GL900-In-Building-Fiber-Extension-Brochure_web.pdf",
   "506R61252": "https://actelis.com/download/684/gigaline-gl5xxx-industrial-fiber-switches-din-rail/33639/gl5010-data-sheet.pdf",
   "506R62107": "https://actelis.com/download/684/gigaline-gl5xxx-industrial-fiber-switches-din-rail/33639/gl5010-data-sheet.pdf",
-  "506R61253": "https://actelis.com/download/684/gigaline-gl5xxx-industrial-fiber-switches-din-rail/33639/gl5010-data-sheet.pdf",
   "506R61255": "https://actelis.com/download/684/gigaline-gl5xxx-industrial-fiber-switches-din-rail/33629/gl5020-data-sheet.pdf",
   "506R61256": "https://actelis.com/download/684/gigaline-gl5xxx-industrial-fiber-switches-din-rail/33629/gl5020-data-sheet.pdf",
   "506R61257": "https://actelis.com/download/684/gigaline-gl5xxx-industrial-fiber-switches-din-rail/33625/gl5030x-data-sheet.pdf",
   "506R61258": "https://actelis.com/download/684/gigaline-gl5xxx-industrial-fiber-switches-din-rail/33625/gl5030x-data-sheet.pdf",
-  "506R61261": "https://actelis.com/download/684/gigaline-gl5xxx-industrial-fiber-switches-din-rail/33625/gl5030x-data-sheet.pdf",
   "506R61262": "https://actelis.com/download/684/gigaline-gl5xxx-industrial-fiber-switches-din-rail/33625/gl5030x-data-sheet.pdf",
-  "506R61309": "https://actelis.com/download/684/gigaline-gl5xxx-industrial-fiber-switches-din-rail/33628/gl5060x-data-sheet.pdf",
   "506R61264": "https://actelis.com/download/684/gigaline-gl5xxx-industrial-fiber-switches-din-rail/33628/gl5060x-data-sheet.pdf",
-  "506R61265": "https://actelis.com/download/684/gigaline-gl5xxx-industrial-fiber-switches-din-rail/33628/gl5060x-data-sheet.pdf",
-  "506R61263": "https://actelis.com/download/684/gigaline-gl5xxx-industrial-fiber-switches-din-rail/33631/gl5070x-data-sheet.pdf",
-  "506R62108": "https://actelis.com/download/684/gigaline-gl5xxx-industrial-fiber-switches-din-rail/33623/gl5080xr-data-sheet.pdf",
-  "506R62011": "https://actelis.com/download/631/metalight-ml500dx-industrial-din-rail/25110/ml510d_ml5114d_ml5114dp-data-sheet-0421-2.pdf",
-  "506R62012": "https://actelis.com/download/631/metalight-ml500dx-industrial-din-rail/25110/ml510d_ml5114d_ml5114dp-data-sheet-0421-2.pdf",
   "506R61296": "https://actelis.com/download/684/gigaline-gl5xxx-industrial-fiber-switches-din-rail/33639/gl5010-data-sheet.pdf",
-  "506R62106": "https://actelis.com/wp-content/uploads/2023/06/GL5020-Data-Sheet.pdf",
   "506R61259": "https://actelis.com/download/684/gigaline-gl5xxx-industrial-fiber-switches-din-rail/33624/gl5030xr-data-sheet.pdf",
-  "506R61260": "https://actelis.com/download/684/gigaline-gl5xxx-industrial-fiber-switches-din-rail/33624/gl5030xr-data-sheet.pdf",
   "506R61306": "https://actelis.com/download/684/gigaline-gl5xxx-industrial-fiber-switches-din-rail/33624/gl5030xr-data-sheet.pdf",
-  "506R61267": "https://actelis.com/download/684/gigaline-gl5xxx-industrial-fiber-switches-din-rail/33626/gl5060xr-data-sheet.pdf",
-  "506R61268": "https://actelis.com/download/684/gigaline-gl5xxx-industrial-fiber-switches-din-rail/33626/gl5060xr-data-sheet.pdf",
-  "506R61295": "https://actelis.com/download/684/gigaline-gl5xxx-industrial-fiber-switches-din-rail/33630/gl5070xr-data-sheet.pdf",
-  "506R61270": "https://actelis.com/download/684/gigaline-gl5xxx-industrial-fiber-switches-din-rail/33623/gl5080xr-data-sheet.pdf",
-  "506R61286": "https://actelis.com/download/683/gigaline-gl6xxx-industrial-fiber-switches-rack-mounted/33637/gl6010x-data-sheet.pdf",
-  "506R61287": "https://actelis.com/download/683/gigaline-gl6xxx-industrial-fiber-switches-rack-mounted/33637/gl6010x-data-sheet.pdf",
-  "506R61271": "https://actelis.com/download/683/gigaline-gl6xxx-industrial-fiber-switches-rack-mounted/33637/gl6010x-data-sheet.pdf",
-  "506R61272": "https://actelis.com/download/683/gigaline-gl6xxx-industrial-fiber-switches-rack-mounted/33637/gl6010x-data-sheet.pdf",
-  "506R61283": "https://actelis.com/wp-content/uploads/2023/06/GL6030-Data-Sheet.pdf",
-  "506R61284": "https://actelis.com/wp-content/uploads/2023/06/GL6030-Data-Sheet.pdf",
   "506R61280": "https://actelis.com/wp-content/uploads/2023/06/GL6031-Data-Sheet.pdf",
   "506R61281": "https://actelis.com/wp-content/uploads/2023/06/GL6031-Data-Sheet.pdf",
-  "506R61289": "https://actelis.com/wp-content/uploads/2023/06/GL6040X-Data-Sheet.pdf",
-  "506R61290": "https://actelis.com/wp-content/uploads/2023/06/GL6040X-Data-Sheet.pdf",
-  "501RG0530": "https://actelis.com/download/621/access-device-ml500xx/24975/ml530-data-sheet-updated-070715.pdf",
-  "501RG0252": "https://actelis.com/download/621/access-device-ml500xx/24230/ml540e-ds.pdf",
-  "506R62016": "https://actelis.com/download/621/access-device-ml500xx/24976/ml540m_ml560m_200102.pdf",
-  "506R62006": "https://actelis.com/download/621/access-device-ml500xx/24976/ml540m_ml560m_200102.pdf",
-  "506R61274": "https://actelis.com/wp-content/uploads/2023/06/GL6010XR-Data-Sheet.pdf",
-  "506R61275": "https://actelis.com/wp-content/uploads/2023/06/GL6010XR-Data-Sheet.pdf",
-  "506R61292": "https://actelis.com/wp-content/uploads/2023/06/GL6040XR-Data-Sheet.pdf",
-  "506R61293": "https://actelis.com/wp-content/uploads/2023/06/GL6040XR-Data-Sheet.pdf",
-  "506R61332": "https://actelis.com/wp-content/uploads/2025/09/GL7000-Data-Sheet.pdf",
-  "506R61329": "https://actelis.com/wp-content/uploads/2025/09/GL7000-Data-Sheet.pdf",
-  "506R61330": "https://actelis.com/wp-content/uploads/2025/09/GL7000-Data-Sheet.pdf",
-  "506R61331": "https://actelis.com/wp-content/uploads/2025/09/GL7000-Data-Sheet.pdf",
-  "506R0116R": "https://actelis.com/wp-content/uploads/2023/09/ML630R-Data-Sheet.pdf",
-  "506R0146R": "https://actelis.com/wp-content/uploads/2023/09/ML630R-Data-Sheet.pdf",
+  "506R61260": "https://actelis.com/download/684/gigaline-gl5xxx-industrial-fiber-switches-din-rail/33624/gl5030xr-data-sheet.pdf",
+  "506R61261": "https://actelis.com/download/684/gigaline-gl5xxx-industrial-fiber-switches-din-rail/33625/gl5030x-data-sheet.pdf",
 };
 
 // Full product descriptions from the price list (model + spec), used verbatim
@@ -662,10 +709,13 @@ export const fmtUsd = (n) =>
 // price-list category  →  filter tab label
 export const CATEGORY_FILTER = {
   "A1.1 GL800 Solutions":            "GL800",
-  "A1.2 GL9000 Headend Solutions":   "GL9000 Headend",
-  "A1.3 GL9000 CPEs":                "GL9000 CPEs",
-  "A1.4 GL900 Headend Solutions":    "GL900 Headend",
-  "A1.5 GL900 CPEs":                 "GL900 CPEs",
+  // v3.25 moved the GL9000/GL900 head-end & CPE lines from A1.x into a B1.x block
+  // and added GL900 Enclosures & Bundles (grouped with the GL900 head-end tab).
+  "B1.2 GL9000 Headend Solutions":   "GL9000 Headend",
+  "B1.3 GL9000 CPEs":                "GL9000 CPEs",
+  "B1.4 GL900 Headend Solutions":    "GL900 Headend",
+  "B1.5 GL900 CPEs":                 "GL900 CPEs",
+  "B1.6 GL900 Enclosures & Bundles": "GL900 Headend",
   "A2. ML600 Family":                "ML600",
   "A2.1 ML600D Family":              "ML600D",
   // A4.x is the shelf family: the shelves plus the cards that populate them.
@@ -682,229 +732,293 @@ export const CATEGORY_FILTER = {
 
 // part number → price-list category (GENERATED from the price list)
 export const PN_CATEGORY = {
-  "501RG0140": "A1.1 GL800 Solutions",
-  "501RG0144": "A1.1 GL800 Solutions",
-  "501RG0139": "A1.1 GL800 Solutions",
-  "501RG0143": "A1.1 GL800 Solutions",
-  "501RG0134": "A1.1 GL800 Solutions",
-  "501RG0135": "A1.1 GL800 Solutions",
-  "506R61334": "A1.2 GL9000 Headend Solutions",
-  "506R61342": "A1.2 GL9000 Headend Solutions",
-  "506R61335": "A1.2 GL9000 Headend Solutions",
-  "506R61337": "A1.3 GL9000 CPEs",
-  "506R61336": "A1.3 GL9000 CPEs",
-  "501RG0302": "A1.4 GL900 Headend Solutions",
-  "501RG0300": "A1.4 GL900 Headend Solutions",
-  "501RG0303": "A1.4 GL900 Headend Solutions",
-  "501RG0301": "A1.4 GL900 Headend Solutions",
-  "501RG0167": "A1.4 GL900 Headend Solutions",
-  "501RG0168": "A1.4 GL900 Headend Solutions",
-  "506R61245": "A1.5 GL900 CPEs",
-  "501S61246": "A1.5 GL900 CPEs",
-  "501S61247": "A1.5 GL900 CPEs",
-  "501RG0157": "A1.5 GL900 CPEs",
-  "501RG0158": "A1.5 GL900 CPEs",
-  "510KG0310": "A1.6 GL900 Enclosures & Bundles",
-  "510KG0309": "A1.6 GL900 Enclosures & Bundles",
-  "510KG0308": "A1.6 GL900 Enclosures & Bundles",
-  "501RG0016": "A2. ML600 Family",
-  "501RG0121": "A2. ML600 Family",
-  "501RG0046": "A2. ML600 Family",
-  "501RG0122": "A2. ML600 Family",
-  "501RG0067": "A2. ML600 Family",
-  "501RG0218": "A2. ML600 Family",
-  "501RG0216": "A2. ML600 Family",
-  "501RG0116": "A2. ML600 Family",
-  "501RG0217": "A2. ML600 Family",
-  "501RG0078": "A2. ML600 Family",
-  "501RG0076": "A2. ML600 Family",
-  "501RG0077": "A2. ML600 Family",
-  "501RG0477": "A2. ML600 Family",
-  "501RG0106": "A2. ML600 Family",
-  "501RG0238": "A2. ML600 Family",
-  "501RG0115": "A2. ML600 Family",
-  "501RG0111": "A2. ML600 Family",
-  "501RG0254": "A2. ML600 Family",
-  "501RG0259": "A2. ML600 Family",
-  "501RG0253": "A2. ML600 Family",
-  "501RG0240": "A2.1 ML600D Family",
-  "501RG3240": "A2.1 ML600D Family",
-  "501RG0220": "A2.1 ML600D Family",
-  "501RG3230": "A2.1 ML600D Family",
-  "501RG3255": "A2.1 ML600D Family",
-  "501RG3355": "A2.1 ML600D Family",
-  "501RG3358": "A2.1 ML600D Family",
-  "501RG0232": "A2.1 ML600D Family",
-  "501RG0221": "A2.1 ML600D Family",
-  "501RG3231": "A2.1 ML600D Family",
-  "501RG0236": "A2.1 ML600D Family",
-  "501RG3275": "A2.1 ML600D Family",
-  "501RG3375": "A2.1 ML600D Family",
-  "501RG3378": "A2.1 ML600D Family",
-  "506R00013E": "A3.1 Power Supplies for GL800/GL900/ML500/ML600/ML700",
-  "506R00013": "A3.1 Power Supplies for GL800/GL900/ML500/ML600/ML700",
-  "506R00006D": "A3.1 Power Supplies for GL800/GL900/ML500/ML600/ML700",
-  "506R00008": "A3.1 Power Supplies for GL800/GL900/ML500/ML600/ML700",
-  "506R00006E": "A3.1 Power Supplies for GL800/GL900/ML500/ML600/ML700",
-  "506R00006": "A3.1 Power Supplies for GL800/GL900/ML500/ML600/ML700",
-  "506R00010": "A3.1 Power Supplies for GL800/GL900/ML500/ML600/ML700",
-  "506R61185": "A3.1 Power Supplies for GL800/GL900/ML500/ML600/ML700",
-  "506R61181": "A3.1 Power Supplies for GL800/GL900/ML500/ML600/ML700",
-  "506R61191": "A3.1 Power Supplies for GL800/GL900/ML500/ML600/ML700",
-  "506R32110": "A3.2 GL800/GL900ML500/ML600/ML700 Related Items",
-  "502R05080": "A3.2 GL800/GL900ML500/ML600/ML700 Related Items",
-  "510R21070": "A3.2 GL800/GL900ML500/ML600/ML700 Related Items",
-  "510R21080": "A3.2 GL800/GL900ML500/ML600/ML700 Related Items",
-  "510R50955": "A3.2 GL800/GL900ML500/ML600/ML700 Related Items",
-  "502R20230": "A4.1 Shelves",
-  "502R02110": "A4.1 Shelves",
-  "503R60042": "A4.2 SDU (Service Dispatch Units)",
-  "503R60043": "A4.2 SDU (Service Dispatch Units)",
-  "503R60041": "A4.2 SDU (Service Dispatch Units)",
-  "503R20132": "A4.3 MLU (Multiport Line Units)",
-  "503R20232": "A4.3 MLU (Multiport Line Units)",
-  "503R20164": "A4.3 MLU (Multiport Line Units)",
-  "503R20264": "A4.3 MLU (Multiport Line Units)",
-  "506R20230": "A4.4 CHS-200 Related Items",
-  "510K20230": "A4.4 CHS-200 Related Items",
+  "506R61241": "C1. SFP Transceivers",
+  "506R61242": "C1. SFP Transceivers",
   "506R30060": "A4.4 CHS-200 Related Items",
-  "510R10955": "A4.4 CHS-200 Related Items",
-  "506R61311": "A4.5 CHS-2000 Related Items",
-  "508R00680": "A4.5 CHS-2000 Related Items",
-  "506R30070": "A4.5 CHS-2000 Related Items",
-  "550A00047": "A4.5 CHS-2000 Related Items",
-  "550A00046": "A4.5 CHS-2000 Related Items",
-  "502F60187A": "A4.5 CHS-2000 Related Items",
-  "504R60105": "A4.5 CHS-2000 Related Items",
-  "503R20270": "A4.5 CHS-2000 Related Items",
-  "510K20270": "A4.5 CHS-2000 Related Items",
-  "506R61254": "A5.1 Fiber DIN Rail L2 Switches",
-  "506R61252": "A5.1 Fiber DIN Rail L2 Switches",
-  "506R62107": "A5.1 Fiber DIN Rail L2 Switches",
   "506R61253": "A5.1 Fiber DIN Rail L2 Switches",
-  "506R61255": "A5.1 Fiber DIN Rail L2 Switches",
-  "506R61256": "A5.1 Fiber DIN Rail L2 Switches",
-  "506R61257": "A5.1 Fiber DIN Rail L2 Switches",
-  "506R61258": "A5.1 Fiber DIN Rail L2 Switches",
-  "506R61261": "A5.1 Fiber DIN Rail L2 Switches",
-  "506R61262": "A5.1 Fiber DIN Rail L2 Switches",
-  "506R61309": "A5.1 Fiber DIN Rail L2 Switches",
-  "506R61264": "A5.1 Fiber DIN Rail L2 Switches",
+  "506R61254": "A5.1 Fiber DIN Rail L2 Switches",
   "506R61265": "A5.1 Fiber DIN Rail L2 Switches",
-  "506R61263": "A5.1 Fiber DIN Rail L2 Switches",
-  "506R62108": "A5.1 Fiber DIN Rail L2 Switches",
-  "506R62011": "A5.1 Fiber DIN Rail L2 Switches",
-  "506R62012": "A5.1 Fiber DIN Rail L2 Switches",
-  "506R61296": "A5.2 Fiber DIN Rail L3 Switches",
-  "506R62106": "A5.2 Fiber DIN Rail L3 Switches",
-  "506R61259": "A5.2 Fiber DIN Rail L3 Switches",
-  "506R61260": "A5.2 Fiber DIN Rail L3 Switches",
-  "506R61306": "A5.2 Fiber DIN Rail L3 Switches",
   "506R61267": "A5.2 Fiber DIN Rail L3 Switches",
   "506R61268": "A5.2 Fiber DIN Rail L3 Switches",
-  "506R61295": "A5.2 Fiber DIN Rail L3 Switches",
   "506R61270": "A5.2 Fiber DIN Rail L3 Switches",
-  "506R61286": "A5.3 Fiber Rackmount L2 Switches",
-  "506R61287": "A5.3 Fiber Rackmount L2 Switches",
   "506R61271": "A5.3 Fiber Rackmount L2 Switches",
   "506R61272": "A5.3 Fiber Rackmount L2 Switches",
+  "506R61274": "A5.4 Fiber Rackmount L3 Switches",
+  "506R61275": "A5.4 Fiber Rackmount L3 Switches",
   "506R61277": "A5.3 Fiber Rackmount L2 Switches",
   "506R61278": "A5.3 Fiber Rackmount L2 Switches",
   "506R61283": "A5.3 Fiber Rackmount L2 Switches",
   "506R61284": "A5.3 Fiber Rackmount L2 Switches",
-  "506R61280": "A5.3 Fiber Rackmount L2 Switches",
-  "506R61281": "A5.3 Fiber Rackmount L2 Switches",
+  "506R61286": "A5.3 Fiber Rackmount L2 Switches",
+  "506R61287": "A5.3 Fiber Rackmount L2 Switches",
   "506R61289": "A5.3 Fiber Rackmount L2 Switches",
   "506R61290": "A5.3 Fiber Rackmount L2 Switches",
-  "501RG0530": "A5.3 Fiber Rackmount L2 Switches",
-  "501RG0252": "A5.3 Fiber Rackmount L2 Switches",
-  "506R62016": "A5.3 Fiber Rackmount L2 Switches",
-  "506R62006": "A5.3 Fiber Rackmount L2 Switches",
-  "506R61274": "A5.4 Fiber Rackmount L3 Switches",
-  "506R61275": "A5.4 Fiber Rackmount L3 Switches",
   "506R61292": "A5.4 Fiber Rackmount L3 Switches",
   "506R61293": "A5.4 Fiber Rackmount L3 Switches",
-  "506R61332": "A5.5 Fiber In-Pole L2 Switches",
-  "506R61329": "A5.5 Fiber In-Pole L2 Switches",
-  "506R61330": "A5.5 Fiber In-Pole L2 Switches",
-  "506R61331": "A5.5 Fiber In-Pole L2 Switches",
+  "506R61263": "A5.1 Fiber DIN Rail L2 Switches",
+  "506R61295": "A5.2 Fiber DIN Rail L3 Switches",
+  "506R61245": "B1.5 GL900 CPEs",
+  "501S61247": "B1.5 GL900 CPEs",
+  "501RG0134": "A1.1 GL800 Solutions",
+  "501RG0135": "A1.1 GL800 Solutions",
+  "501RG0300": "B1.4 GL900 Headend Solutions",
+  "501RG0301": "B1.4 GL900 Headend Solutions",
+  "501RG0302": "B1.4 GL900 Headend Solutions",
+  "EMSL00111": "D2.3 MetaASSIST EMS Feature Licenses",
+  "501RG0303": "B1.4 GL900 Headend Solutions",
+  "501RG0139": "A1.1 GL800 Solutions",
+  "501RG0140": "A1.1 GL800 Solutions",
+  "501RG0142": "A1.1 GL800 Solutions",
+  "501RG0143": "A1.1 GL800 Solutions",
+  "501RG0144": "A1.1 GL800 Solutions",
+  "501RG0146": "A1.1 GL800 Solutions",
+  "506R00013": "A3.1 Power Supplies for GL800/GL900/ML500/ML600/ML700",
+  "501RG0145": "A1.1 GL800 Solutions",
+  "501S20494": "A6. Repeater Related Products",
+  "501S20495": "A6. Repeater Related Products",
+  "501S20496": "A6. Repeater Related Products",
+  "501S20502": "A6. Repeater Related Products",
+  "506R62106": "A5.2 Fiber DIN Rail L3 Switches",
+  "506R62108": "A5.1 Fiber DIN Rail L2 Switches",
+  "506R00006D": "A3.1 Power Supplies for GL800/GL900/ML500/ML600/ML700",
+  "501RG0121": "A2. ML600 Family",
+  "501RG0122": "A2. ML600 Family",
+  "501RG0151": "A1.1 GL800 Solutions",
+  "501RG0078": "A2. ML600 Family",
+  "506R32110": "A3.2 GL800/GL900ML500/ML600/ML700 Related Items",
+  "506R61311": "A4.5 CHS-2000 Related Items",
+  "504R60105": "A4.5 CHS-2000 Related Items",
+  "502F60187A": "A4.5 CHS-2000 Related Items",
+  "EMSL40118": "D2.3 MetaASSIST EMS Feature Licenses",
+  "EMSL40119": "D2.3 MetaASSIST EMS Feature Licenses",
+  "501RG0016": "A2. ML600 Family",
+  "501RG0046": "A2. ML600 Family",
+  "501RG0067": "A2. ML600 Family",
+  "501RG0076": "A2. ML600 Family",
+  "501RG0077": "A2. ML600 Family",
+  "501RG0106": "A2. ML600 Family",
+  "501RG0111": "A2. ML600 Family",
+  "501RG0115": "A2. ML600 Family",
+  "501RG0116": "A2. ML600 Family",
+  "501RG0217": "A2. ML600 Family",
+  "501RG0218": "A2. ML600 Family",
+  "501RG0232": "A2.1 ML600D Family",
+  "501RG0238": "A2. ML600 Family",
+  "501RG0253": "A2. ML600 Family",
+  "501RG0254": "A2. ML600 Family",
+  "501RG0259": "A2. ML600 Family",
+  "501RG0530": "A5.3 Fiber Rackmount L2 Switches",
+  "501RG2097": "A6. Repeater Related Products",
+  "501RG2099": "A6. Repeater Related Products",
+  "501RG3230": "A2.1 ML600D Family",
+  "501RG3231": "A2.1 ML600D Family",
+  "501RG3240": "A2.1 ML600D Family",
+  "501RG3255": "A2.1 ML600D Family",
+  "501RG3355": "A2.1 ML600D Family",
+  "501RG3358": "A2.1 ML600D Family",
+  "501RG3375": "A2.1 ML600D Family",
+  "501RG3378": "A2.1 ML600D Family",
+  "501S20394": "A2.2 ML600 Configurations",
+  "501S20435": "A4.7 ML2300 Configuration Examples",
+  "501S20436": "A4.6 ML230 Configuration Examples",
+  "501S20441": "A4.6 ML230 Configuration Examples",
+  "501S20442": "A4.6 ML230 Configuration Examples",
+  "501S20443": "A4.6 ML230 Configuration Examples",
+  "501S20444": "A4.6 ML230 Configuration Examples",
+  "501S20445": "A4.6 ML230 Configuration Examples",
+  "501S20446": "A4.6 ML230 Configuration Examples",
+  "501S20447": "A4.7 ML2300 Configuration Examples",
+  "501S20448": "A4.7 ML2300 Configuration Examples",
+  "501S20449": "A4.7 ML2300 Configuration Examples",
+  "501S20450": "A4.7 ML2300 Configuration Examples",
+  "501S20451": "A4.7 ML2300 Configuration Examples",
+  "501S20452": "A4.7 ML2300 Configuration Examples",
+  "501S20455": "A4.7 ML2300 Configuration Examples",
+  "501S20456": "A4.6 ML230 Configuration Examples",
+  "502R02110": "A4.1 Shelves",
+  "502R05080": "A3.2 GL800/GL900ML500/ML600/ML700 Related Items",
+  "502R20230": "A4.1 Shelves",
+  "503R20132": "A4.3 MLU (Multiport Line Units)",
+  "503R20164": "A4.3 MLU (Multiport Line Units)",
+  "503R20232": "A4.3 MLU (Multiport Line Units)",
+  "503R20264": "A4.3 MLU (Multiport Line Units)",
+  "503R20270": "A4.5 CHS-2000 Related Items",
+  "503R60042": "A4.2 SDU (Service Dispatch Units)",
+  "503R60043": "A4.2 SDU (Service Dispatch Units)",
+  "503RG3088": "A8.1 BBA Cards",
+  "503RG3104": "A8.1 BBA Cards",
+  "503RG3107": "A8.1 BBA Cards",
+  "503RG3110": "A8.1 BBA Cards",
+  "503RG3111": "A8.1 BBA Cards",
+  "503RG4080": "A8.3 BBA Accessories",
+  "504R06012": "C4.1 DSL Cables",
+  "504R06017": "C4.1 DSL Cables",
+  "504R06055": "C4.2 Service, Alarm, Clock and Misc. cables",
+  "504R06060": "C4.2 Service, Alarm, Clock and Misc. cables",
+  "504R06065": "C4.2 Service, Alarm, Clock and Misc. cables",
+  "504R20010": "C4.2 Service, Alarm, Clock and Misc. cables",
+  "504R20043": "C4.3 Power and Grounding cables",
+  "504R20047": "C4.3 Power and Grounding cables",
+  "504R20060": "C4.2 Service, Alarm, Clock and Misc. cables",
+  "504R20110": "C4.1 DSL Cables",
+  "504R20120": "C4.1 DSL Cables",
+  "504R20140": "C4.1 DSL Cables",
+  "504R20160": "C4.1 DSL Cables",
+  "504R20180": "C4.1 DSL Cables",
+  "504R24001": "C4.1 DSL Cables",
+  "504R24014": "C4.1 DSL Cables",
+  "504R24016": "C4.1 DSL Cables",
+  "504R24017": "C4.1 DSL Cables",
+  "504R60060": "C4.1 DSL Cables",
+  "504R60062": "C4.1 DSL Cables",
+  "504R60063": "C4.1 DSL Cables",
+  "504R60064": "C4.1 DSL Cables",
+  "504R60088": "C4.1 DSL Cables",
+  "504R60094": "C4.3 Power and Grounding cables",
+  "504R60098": "C4.1 DSL Cables",
+  "504R60099": "C4.1 DSL Cables",
+  "504R60100": "C4.1 DSL Cables",
+  "504R60101": "C4.1 DSL Cables",
+  "504R60102": "C4.2 Service, Alarm, Clock and Misc. cables",
+  "504R60106": "C4.2 Service, Alarm, Clock and Misc. cables",
+  "504R60107": "C4.2 Service, Alarm, Clock and Misc. cables",
+  "504R60108": "C4.2 Service, Alarm, Clock and Misc. cables",
+  "504R60109": "C4.2 Service, Alarm, Clock and Misc. cables",
+  "504R60110": "C4.2 Service, Alarm, Clock and Misc. cables",
+  "504R60119": "C4.2 Service, Alarm, Clock and Misc. cables",
+  "504R60120": "C4.2 Service, Alarm, Clock and Misc. cables",
+  "504R60150": "C4.1 DSL Cables",
+  "506R00002": "C1. SFP Transceivers",
+  "506R00006": "A3.1 Power Supplies for GL800/GL900/ML500/ML600/ML700",
+  "506R00006E": "A3.1 Power Supplies for GL800/GL900/ML500/ML600/ML700",
+  "506R00008": "A3.1 Power Supplies for GL800/GL900/ML500/ML600/ML700",
+  "506R00010": "A3.1 Power Supplies for GL800/GL900/ML500/ML600/ML700",
+  "506R00012": "C1. SFP Transceivers",
+  "506R00022": "C1. SFP Transceivers",
+  "506R00032": "C1. SFP Transceivers",
+  "506R00042": "C1. SFP Transceivers",
   "506R0116R": "A9. L3 CPEs",
   "506R0146R": "A9. L3 CPEs",
-  "506R00022": "C1. SFP Transceivers",
-  "506R61186": "C1. SFP Transceivers",
-  "506R00032": "C1. SFP Transceivers",
-  "506R61213": "C1. SFP Transceivers",
-  "506R00012": "C1. SFP Transceivers",
-  "506R00002": "C1. SFP Transceivers",
-  "506R61187": "C1. SFP Transceivers",
+  "506R20230": "A4.4 CHS-200 Related Items",
+  "506R30070": "A4.5 CHS-2000 Related Items",
+  "506R32060": "C6. Remote Line Powered System (X-Pod/Tyco)",
+  "506R32070": "C6. Remote Line Powered System (X-Pod/Tyco)",
+  "506R32100": "C6. Remote Line Powered System (X-Pod/Tyco)",
+  "506R51711": "C1. SFP Transceivers",
+  "506R51712": "C1. SFP Transceivers",
+  "506R51713": "C1. SFP Transceivers",
+  "506R51715": "C1. SFP Transceivers",
+  "506R51716": "C1. SFP Transceivers",
   "506R51750": "C1. SFP Transceivers",
-  "506R61188": "C1. SFP Transceivers",
-  "506R00042": "C1. SFP Transceivers",
-  "506R61155": "C1. SFP Transceivers",
+  "506R61151": "C1. SFP Transceivers",
   "506R61154": "C1. SFP Transceivers",
-  "506R61235": "C1. SFP Transceivers",
-  "506R61241": "C1. SFP Transceivers",
-  "506R61242": "C1. SFP Transceivers",
-  "506R61164": "C1. SFP Transceivers",
-  "506R61165": "C1. SFP Transceivers",
+  "506R61155": "C1. SFP Transceivers",
   "506R61158": "C1. SFP Transceivers",
   "506R61159": "C1. SFP Transceivers",
   "506R61162": "C1. SFP Transceivers",
   "506R61163": "C1. SFP Transceivers",
-  "506R61171": "C1. SFP Transceivers",
-  "506R61172": "C1. SFP Transceivers",
+  "506R61164": "C1. SFP Transceivers",
+  "506R61165": "C1. SFP Transceivers",
   "506R61169": "C1. SFP Transceivers",
   "506R61170": "C1. SFP Transceivers",
-  "506R51711": "C1. SFP Transceivers",
+  "506R61171": "C1. SFP Transceivers",
+  "506R61172": "C1. SFP Transceivers",
+  "506R61181": "A3.1 Power Supplies for GL800/GL900/ML500/ML600/ML700",
+  "506R61185": "A3.1 Power Supplies for GL800/GL900/ML500/ML600/ML700",
+  "506R61186": "C1. SFP Transceivers",
+  "506R61187": "C1. SFP Transceivers",
+  "506R61188": "C1. SFP Transceivers",
+  "506R61191": "A3.1 Power Supplies for GL800/GL900/ML500/ML600/ML700",
   "506R61205": "C1. SFP Transceivers",
   "506R61206": "C1. SFP Transceivers",
-  "506R51716": "C1. SFP Transceivers",
-  "506R51715": "C1. SFP Transceivers",
-  "506R51712": "C1. SFP Transceivers",
-  "506R51713": "C1. SFP Transceivers",
   "506R61207": "C1. SFP Transceivers",
-  "506R61151": "C1. SFP Transceivers",
-  "504R60060": "C4.1 DSL Cables",
-  "504R60062": "C4.1 DSL Cables",
-  "504R60063": "C4.1 DSL Cables",
-  "504R60088": "C4.1 DSL Cables",
-  "504R60101": "C4.1 DSL Cables",
-  "504R20160": "C4.1 DSL Cables",
-  "504R20120": "C4.1 DSL Cables",
-  "504R20180": "C4.1 DSL Cables",
-  "504R60100": "C4.1 DSL Cables",
-  "504R60098": "C4.1 DSL Cables",
-  "504R60150": "C4.1 DSL Cables",
-  "504R20140": "C4.1 DSL Cables",
-  "504R20110": "C4.1 DSL Cables",
-  "504R06012": "C4.1 DSL Cables",
-  "504R06017": "C4.1 DSL Cables",
-  "504R60099": "C4.1 DSL Cables",
-  "504R24014": "C4.1 DSL Cables",
-  "504R24015": "C4.1 DSL Cables",
-  "504R24016": "C4.1 DSL Cables",
-  "504R24017": "C4.1 DSL Cables",
-  "504R24001": "C4.1 DSL Cables",
-  "504R60064": "C4.1 DSL Cables",
-  "504R60074": "C4.1 DSL Cables",
-  "504R20060": "C4.2 Service, Alarm, Clock and Misc. cables",
-  "504R06055": "C4.2 Service, Alarm, Clock and Misc. cables",
-  "504R60120": "C4.2 Service, Alarm, Clock and Misc. cables",
-  "504R20010": "C4.2 Service, Alarm, Clock and Misc. cables",
-  "504R60109": "C4.2 Service, Alarm, Clock and Misc. cables",
-  "504R60102": "C4.2 Service, Alarm, Clock and Misc. cables",
-  "182K11030": "C4.2 Service, Alarm, Clock and Misc. cables",
-  "504R60106": "C4.2 Service, Alarm, Clock and Misc. cables",
-  "504R60108": "C4.2 Service, Alarm, Clock and Misc. cables",
-  "504R06065": "C4.2 Service, Alarm, Clock and Misc. cables",
-  "504R06060": "C4.2 Service, Alarm, Clock and Misc. cables",
-  "504R60052": "C4.2 Service, Alarm, Clock and Misc. cables",
-  "504R60110": "C4.2 Service, Alarm, Clock and Misc. cables",
-  "504R60107": "C4.2 Service, Alarm, Clock and Misc. cables",
-  "504R60119": "C4.2 Service, Alarm, Clock and Misc. cables",
-  "504R60094": "C4.3 Power and Grounding cables",
-  "504R20047": "C4.3 Power and Grounding cables",
-  "504R20043": "C4.3 Power and Grounding cables",
+  "506R61213": "C1. SFP Transceivers",
+  "506R61235": "C1. SFP Transceivers",
+  "506R62006": "A5.3 Fiber Rackmount L2 Switches",
+  "506R62011": "A5.1 Fiber DIN Rail L2 Switches",
+  "506R62016": "A5.3 Fiber Rackmount L2 Switches",
+  "508R00680": "A4.5 CHS-2000 Related Items",
+  "510K00060": "A3.2 GL800/GL900ML500/ML600/ML700 Related Items",
+  "510K14497": "A6. Repeater Related Products",
+  "510K14597": "A6. Repeater Related Products",
+  "510K20099": "A6. Repeater Related Products",
+  "510K20230": "A4.4 CHS-200 Related Items",
+  "510K20270": "A4.5 CHS-2000 Related Items",
+  "510K31032": "A8.2 BBA Enclosures",
+  "510K31033": "A8.2 BBA Enclosures",
+  "510K31034": "A8.2 BBA Enclosures",
+  "510K31035": "A8.2 BBA Enclosures",
+  "510K31036": "A8.2 BBA Enclosures",
+  "510K31037": "A8.2 BBA Enclosures",
+  "510K31220": "A8.2 BBA Enclosures",
+  "510KG0064": "A2.2 ML600 Configurations",
+  "510KG0065": "A2.2 ML600 Configurations",
+  "510KG6241": "A2.2 ML600 Configurations",
+  "510KG6381": "A2.2 ML600 Configurations",
+  "510R10955": "A4.4 CHS-200 Related Items",
+  "510R21070": "A3.2 GL800/GL900ML500/ML600/ML700 Related Items",
+  "510R21080": "A3.2 GL800/GL900ML500/ML600/ML700 Related Items",
+  "510R50955": "A3.2 GL800/GL900ML500/ML600/ML700 Related Items",
+  "550A00046": "A4.5 CHS-2000 Related Items",
+  "550A00047": "A4.5 CHS-2000 Related Items",
+  "EMSL00105": "D2.2 MetaASSIST EMS NE License Keys",
+  "EMSL00106": "D2.2 MetaASSIST EMS NE License Keys",
+  "EMSL00107": "D2.2 MetaASSIST EMS NE License Keys",
+  "EMSL00109": "D2.3 MetaASSIST EMS Feature Licenses",
+  "EMSL00110": "D2.3 MetaASSIST EMS Feature Licenses",
+  "EMSL00113": "D2.2 MetaASSIST EMS NE License Keys",
+  "EMSL00114": "D2.2 MetaASSIST EMS NE License Keys",
+  "EMSL00115": "D2.2 MetaASSIST EMS NE License Keys",
+  "EMSL00116": "D2.2 MetaASSIST EMS NE License Keys",
+  "EMSL40111": "D2.3 MetaASSIST EMS Feature Licenses",
+  "EMSL40112": "D2.3 MetaASSIST EMS Feature Licenses",
+  "506R61329": "A5.5 Fiber In-Pole L2 Switches",
+  "506R61330": "A5.5 Fiber In-Pole L2 Switches",
+  "506R61331": "A5.5 Fiber In-Pole L2 Switches",
+  "506R61332": "A5.5 Fiber In-Pole L2 Switches",
+  "EMSL00142": "D2.3 MetaASSIST EMS Feature Licenses",
+  "EMSL00143": "D2.3 MetaASSIST EMS Feature Licenses",
+  "506R61309": "A5.1 Fiber DIN Rail L2 Switches",
+  "506R61334": "B1.2 GL9000 Headend Solutions",
+  "506R61335": "B1.2 GL9000 Headend Solutions",
+  "506R61336": "B1.3 GL9000 CPEs",
+  "506R61337": "B1.3 GL9000 CPEs",
+  "506R61342": "B1.2 GL9000 Headend Solutions",
+  "501S61246": "B1.5 GL900 CPEs",
+  "506R61365": "B1.3 GL9000 CPEs",
+  "EMSL00147": "D2.1 MetaASSIST EMS Site Licenses",
+  "506R61252": "A5.1 Fiber DIN Rail L2 Switches",
+  "506R62107": "A5.1 Fiber DIN Rail L2 Switches",
+  "506R61348": "A5.1 Fiber DIN Rail L2 Switches",
+  "506R61349": "A5.1 Fiber DIN Rail L2 Switches",
+  "506R61255": "A5.1 Fiber DIN Rail L2 Switches",
+  "506R61256": "A5.1 Fiber DIN Rail L2 Switches",
+  "506R61257": "A5.1 Fiber DIN Rail L2 Switches",
+  "506R61258": "A5.1 Fiber DIN Rail L2 Switches",
+  "506R61262": "A5.1 Fiber DIN Rail L2 Switches",
+  "506R61264": "A5.1 Fiber DIN Rail L2 Switches",
+  "506R61296": "A5.2 Fiber DIN Rail L3 Switches",
+  "506R61259": "A5.2 Fiber DIN Rail L3 Switches",
+  "506R61306": "A5.2 Fiber DIN Rail L3 Switches",
+  "506R61280": "A5.3 Fiber Rackmount L2 Switches",
+  "506R61281": "A5.3 Fiber Rackmount L2 Switches",
+  "506R61354": "C7. GL900/GL9000 Accessories",
+  "506R61260": "A5.2 Fiber DIN Rail L3 Switches",
+  "506R61261": "A5.1 Fiber DIN Rail L2 Switches",
+  "506R61353": "C7. GL900/GL9000 Accessories",
+  "506R61360": "C7. GL900/GL9000 Accessories",
+  "506R61350": "A5.3 Fiber Rackmount L2 Switches",
+  "506R61355": "C7. GL900/GL9000 Accessories",
+  "506R61359": "C7. GL900/GL9000 Accessories",
+  "506R61356": "C7. GL900/GL9000 Accessories",
+  "504R60127": "C7. GL900/GL9000 Accessories",
+  "504R60122": "C7. GL900/GL9000 Accessories",
+  "506R61358": "C7. GL900/GL9000 Accessories",
+  "506R61357": "C7. GL900/GL9000 Accessories",
+  "506R61351": "C7. GL900/GL9000 Accessories",
+  "501RG0186": "A1.1 GL800 Solutions",
+  "501RG0188": "A1.1 GL800 Solutions",
+  "501RG0189": "A1.1 GL800 Solutions",
 };
 
 // The single price-list "A2. ML600 Family" bucket actually spans four distinct
@@ -1205,6 +1319,15 @@ const optCard = (o, group, icon) => ({
 // from an SDU (management card), one or more MLU line cards, and the MDF cable
 // that matches the chosen MLU. Slot counts come from the wizard's MLUQty
 // rowsources: CHS-200 = 2 slots, CHS-2000/2000B = 4.
+// Only ever offer parts that are on the current Commercial price list. The ARI
+// and compatibility pools still carry EOL part numbers; with no price they can't
+// be quoted, so they are dropped from every slot the engine builds.
+const dropUnpriced = (slots) => {
+  for (const s of slots)
+    if (Array.isArray(s.options)) s.options = s.options.filter(o => priceOf(o.pn) != null);
+  return slots;
+};
+
 function buildChassisSlots(device, sel = {}) {
   const is2000 = /2000/.test(device.model || "");
   const mluSlots = is2000 ? 4 : 2;
@@ -1243,7 +1366,7 @@ function buildChassisSlots(device, sel = {}) {
     }
   }
 
-  return slots;
+  return dropUnpriced(slots);
 }
 
 // The MDF cable family for a chosen MLU card. Wizard rule (per MLU Description):
@@ -1334,7 +1457,7 @@ export function buildSlots(device, sel = {}) {
       note:"Optional local console cable." });
   }
 
-  return slots;
+  return dropUnpriced(slots);
 }
 
 // ── Fallback for devices absent from AutoRepeaterInfo (GL800/GL900/GL9000) ───
@@ -1377,7 +1500,22 @@ function buildSlotsLegacy(device) {
     slots.push({ key:"cabling", label:"Cabling", multi:false, options:[],
       note:"Runs over existing coax." });
 
-  return slots;
+  // Matrix-driven accessories for the G.hn lines (GL900/GL9000): coax SFPs, G.hn
+  // CPEs, DSL cables, power and mounting the device's QIG documents. Parts already
+  // offered in a slot above are not repeated; unpriced/non-Commercial ones are
+  // dropped by dropUnpriced. These carry a REQ/INC/OPT/COND badge in the UI.
+  const already = new Set(slots.flatMap(s => (s.options || []).map(o => o.pn)));
+  const acc = matrixAccessoriesFor(device)
+    .filter(a => !already.has(a.pn))
+    .map(a => ({ ...opt({ pn: a.pn, desc: a.desc }, "Accessories", "accessory"),
+                 matrixStatus: a.status, recommended: true,
+                 matrixNote: a.note, matrixCategory: a.category }));
+  if (acc.length)
+    slots.push({ key:"accessories", label:"Recommended accessories", multi:true,
+      options: acc,
+      note:"Coax SFPs, CPEs, cables and power documented for this unit." });
+
+  return dropUnpriced(slots);
 }
 
 // True when the device's rules come from AutoRepeaterInfo rather than fallback.

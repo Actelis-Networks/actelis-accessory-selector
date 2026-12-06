@@ -71,6 +71,27 @@ const RANK = { REQ: 0, INC: 1, OPT: 2, COND: 3 };
 //  - sort recommended-first (REQ→INC→OPT→COND), then undocumented, keeping
 //    original order within each group
 // Returns the original list untouched when the device isn't in the matrix.
+// Every part the matrix marks REQ/INC/OPT/COND for a device, as accessory
+// candidates {pn, status, note, category, desc}. Pseudo-entries the matrix uses
+// for non-orderable items ("(customer supplied)", "(3rd party)", "(not in docs)")
+// are skipped — they have no real part number. This lets the GL800/GL900/GL9000
+// lines (absent from AutoRepeaterInfo) surface their coax SFPs, CPEs, cables and
+// power the same way the node wizard does for ML/GL5-7 units.
+export function matrixAccessoriesFor(device) {
+  const col = matrixColumnFor(device);
+  if (!col) return [];
+  const out = [];
+  for (const p of MATRIX.parts) {
+    const c = p.compat && p.compat[col];
+    if (!c || !REC.has(c.status)) continue;
+    const pn = (p.partNumber || "").trim();
+    if (!pn || /[()\s]/.test(pn)) continue;   // skip pseudo / non-orderable rows
+    out.push({ pn, status: c.status, note: c.note || "",
+               category: p.category || "", desc: p.description || "" });
+  }
+  return out;
+}
+
 export function curateOptions(device, options) {
   const col = matrixColumnFor(device);
   if (!col) return options;

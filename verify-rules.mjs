@@ -71,7 +71,7 @@ t("GL5030X (ML5xx non-DC) → no slot", slot(get("506R61258"), "dccable") === un
 
 group("Coverage");
 const verified = DEVICES.filter(isVerified).length;
-t(`${verified}/${DEVICES.length} devices backed by AutoRepeaterInfo`, verified === 84);
+t(`${verified}/${DEVICES.length} devices backed by AutoRepeaterInfo`, verified === 74);
 t("every device builds slots without error",
   DEVICES.every((d) => { try { return buildSlots(d).length > 0; } catch { return false; } }));
 t("every device has a list price", DEVICES.every((d) => priceOf(d.pn) != null));
@@ -131,7 +131,7 @@ t("ML644EL → ML640E/EL tab",       catOf("501RG0116") === "ML640E/EL");
 t("ML654S → ML650x tab",           catOf("501RG0076") === "ML650x");
 t("ML6916EL → ML690x tab",         catOf("501RG0115") === "ML690x");
 t("ML698E → ML690x tab",           catOf("501RG0259") === "ML690x");
-t("ML600D family untouched",       catOf("501RG0220") === "ML600D");
+t("ML600D family untouched",       catOf("501RG3230") === "ML600D");
 t("classifier: ML650SV → ML650x",  ML600_SUBFAMILY("ML650SV") === "ML650x");
 t("tabs include all four ML600 sub-families",
   ["ML600", "ML640E/EL", "ML650x", "ML690x"].every((k) => CATEGORIES.some((c) => c.key === k)));
