@@ -1319,6 +1319,32 @@ const optCard = (o, group, icon) => ({
 // from an SDU (management card), one or more MLU line cards, and the MDF cable
 // that matches the chosen MLU. Slot counts come from the wizard's MLUQty
 // rowsources: CHS-200 = 2 slots, CHS-2000/2000B = 4.
+// ── Hand-curated accessory supplements for the G.hn coax aggregators ─────────
+// GL9104C has no compatibility-matrix column, so its accessories are taken from
+// the GL9104C User Manual (Rev A1.3.1): G.hn coax CPEs and an optional 2.5G
+// uplink SFP (the power adaptor ships in the box; coax ports are built in, so no
+// GL901CS SFP is needed — unlike the GL9110C). The C7 "GL900/GL9000 Accessories"
+// coax parts are shared by both coax aggregators.
+const GL9104C_ACC = [
+  { pn:"506R61337", status:"OPT", desc:"GL93C — G.hn coax CPE, 2× 10/100/1000BaseT", note:"G.hn endpoint — choose per subscriber." },
+  { pn:"506R61365", status:"OPT", desc:"GL93C-P — G.hn coax CPE with PoE",           note:"G.hn endpoint with PoE." },
+  { pn:"506R61336", status:"OPT", desc:"GL93C-W — G.hn coax CPE with Wi-Fi 6",        note:"G.hn endpoint with integrated Wi-Fi 6." },
+  { pn:"506R61154", status:"OPT", desc:"2500Base-FX SMF SFP (30 km)",                 note:"Optional 2.5G fibre uplink — or use the RJ-45 uplink." },
+  { pn:"506R61155", status:"OPT", desc:"2500Base-FX MMF SFP (500 m)",                 note:"Optional 2.5G fibre uplink — or use the RJ-45 uplink." },
+];
+const GHN_COAX_ACC = [
+  { pn:"506R61355", status:"OPT", desc:"GL9-SPL2 — 2-way coax splitter, 5–2300 MHz, F-type", note:"Coax distribution." },
+  { pn:"506R61354", status:"OPT", desc:"GL9-SPL4 — 4-way coax splitter, 5–2300 MHz, F-type", note:"Coax distribution." },
+  { pn:"506R61353", status:"OPT", desc:"GL9-SPL8 — 8-way coax splitter, 5–2400 MHz, F-type", note:"Coax distribution." },
+  { pn:"506R61360", status:"OPT", desc:"GL9-DPX42 — diplexer, 42/54 MHz (low split)",        note:"Combines G.hn with CATV/MoCA on one coax." },
+  { pn:"506R61359", status:"OPT", desc:"GL9-DPX85 — diplexer, mid split (85/105 MHz)",        note:"Combines G.hn with CATV/MoCA on one coax." },
+  { pn:"506R61356", status:"OPT", desc:"GL9-DPX204 — diplexer, 204/258 MHz (high split)",      note:"Combines G.hn with CATV/MoCA on one coax." },
+  { pn:"504R60127", status:"OPT", desc:"GL9-CBL30 — coax jumper, 30 cm, 75 Ω, F-type",         note:"Short coax jumper." },
+  { pn:"504R60122", status:"OPT", desc:"GL9-CBL90 — coax jumper, 91 cm, 75 Ω, F-type",         note:"Short coax jumper." },
+  { pn:"506R61358", status:"OPT", desc:"75 Ω coax terminator, F-type",                         note:"Terminate unused coax ports/splitter legs." },
+  { pn:"506R61357", status:"OPT", desc:"USB 5V-to-12V power cable",                            note:"Alternative power from a USB source." },
+];
+
 // Only ever offer parts that are on the current Commercial price list. The ARI
 // and compatibility pools still carry EOL part numbers; with no price they can't
 // be quoted, so they are dropped from every slot the engine builds.
@@ -1500,16 +1526,29 @@ function buildSlotsLegacy(device) {
     slots.push({ key:"cabling", label:"Cabling", multi:false, options:[],
       note:"Runs over existing coax." });
 
-  // Matrix-driven accessories for the G.hn lines (GL900/GL9000): coax SFPs, G.hn
-  // CPEs, DSL cables, power and mounting the device's QIG documents. Parts already
-  // offered in a slot above are not repeated; unpriced/non-Commercial ones are
-  // dropped by dropUnpriced. These carry a REQ/INC/OPT/COND badge in the UI.
+  // Accessories for the G.hn lines (GL800/GL900/GL9000): coax SFPs, G.hn CPEs,
+  // DSL cables, power and mounting. Three sources, merged and de-duplicated:
+  //   1. the compatibility matrix (device's QIG/QIS), where it has a column;
+  //   2. the GL9104C user-manual supplement (that unit has no matrix column);
+  //   3. the shared C7 coax accessories, for the GL9104C/GL9110C aggregators.
+  // Matrix entries win on status. Parts already in a slot above are not repeated;
+  // unpriced/non-Commercial ones are dropped by dropUnpriced. Each carries a
+  // REQ/INC/OPT/COND badge in the UI.
+  const accById = new Map();
+  for (const a of matrixAccessoriesFor(device)) accById.set(a.pn, a);
+  const m = (device.model || "").toUpperCase();
+  const coaxAgg = m.startsWith("GL9104") || m.startsWith("GL9110");
+  const supp = [];
+  if (m.startsWith("GL9104")) supp.push(...GL9104C_ACC);
+  if (coaxAgg) supp.push(...GHN_COAX_ACC);
+  for (const a of supp) if (!accById.has(a.pn)) accById.set(a.pn, a);
+
   const already = new Set(slots.flatMap(s => (s.options || []).map(o => o.pn)));
-  const acc = matrixAccessoriesFor(device)
+  const acc = [...accById.values()]
     .filter(a => !already.has(a.pn))
     .map(a => ({ ...opt({ pn: a.pn, desc: a.desc }, "Accessories", "accessory"),
                  matrixStatus: a.status, recommended: true,
-                 matrixNote: a.note, matrixCategory: a.category }));
+                 matrixNote: a.note || "", matrixCategory: a.category || "" }));
   if (acc.length)
     slots.push({ key:"accessories", label:"Recommended accessories", multi:true,
       options: acc,
