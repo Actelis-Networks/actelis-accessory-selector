@@ -21,6 +21,10 @@ const LOGO = ((typeof import.meta !== "undefined" && import.meta.env?.BASE_URL) 
 // and the region is fixed rather than selectable — offering other regions would
 // imply a catalog we haven't loaded.
 const REGION = "Commercial (North America)";
+// Data provenance shown in the header, from the Price Tool v3.25 meta
+// (toolVersion V3.25, price list Q4 2026).
+const TOOL_VERSION = "v3.25";
+const PRICE_LIST = "Q4 2026";
 // Scroll the page to the configurator after committing/editing a device. Guarded
 // because jsdom (tests) and iframes may not implement scrollTo.
 function scrollTop() {
@@ -930,6 +934,12 @@ export default function App() {
         <img src={LOGO} alt="Actelis" style={{ height: 30 }} />
         <div style={{ width: 1, height: 26, background: C.border }} />
         <h1 style={{ margin: 0, fontSize: 19, fontWeight: 700, color: C.navy }}>Configurator</h1>
+        <span title={`Based on Actelis Price Tool ${TOOL_VERSION} · ${PRICE_LIST} price list`}
+              style={{ fontSize: 11, fontWeight: 700, letterSpacing: 0.2, color: C.navy2,
+                       background: C.bg, border: `1px solid ${C.border}`, borderRadius: 999,
+                       padding: "2px 9px", whiteSpace: "nowrap" }}>
+          {TOOL_VERSION}
+        </span>
       </header>
 
       <main style={{ maxWidth: 1180, margin: "0 auto", padding: "28px 20px 60px" }}>
