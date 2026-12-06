@@ -11,7 +11,11 @@ const C = {
   ink: "#1A2035", muted: "#64748B", faint: "#94A3B8",
   border: "#E2E8F0", bg: "#F8FAFC", amberBg: "#FFFBEB", green: "#10B981",
 };
-const LOGO = "https://actelis.com/wp-content/uploads/2021/10/a_logo-1.gif";
+// Bundled with the app rather than hot-linked from actelis.com: the old
+// wp-content GIF was removed when the website was updated, which showed a broken
+// image. Served from the app's own base path (works under the GitHub Pages
+// subdirectory and inside the WordPress iframe alike).
+const LOGO = ((typeof import.meta !== "undefined" && import.meta.env?.BASE_URL) || "/") + "actelis-logo.png";
 // The Access quote tool filters every PSU and cable list by QuoteRegion. This
 // build targets NA only, so the accessory data in ari.js is pre-filtered to NA
 // and the region is fixed rather than selectable — offering other regions would
