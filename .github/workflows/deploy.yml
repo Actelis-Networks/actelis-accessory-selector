@@ -10,16 +10,19 @@ permissions:
   pages: write
   id-token: write
 
+# Let a newer run supersede an in-flight one, but never cancel a running deploy
+# half-way (that can leave a bad Pages state).
 concurrency:
   group: "pages"
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
-  build-and-deploy:
+  # Build and upload the site artifact. Kept separate from deploy so that
+  # re-running the deploy never re-uploads the artifact — re-running a combined
+  # build+deploy job leaves two "github-pages" artifacts in the run and the
+  # deploy step then fails with "Multiple artifacts named github-pages".
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -36,6 +39,14 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
