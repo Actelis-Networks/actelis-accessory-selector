@@ -103,7 +103,9 @@ export function curateOptions(device, options) {
       ...o,
       matrixStatus: st,
       recommended: REC.has(st),
-      matrixNote: partNote(col, o.pn),
+      // Non-RoHS units are all EOL, so the "RoHS (501RGxxxx) only / non-RoHS …"
+      // caveat the matrix carries is no longer relevant (Michal #18).
+      matrixNote: /non-?rohs/i.test(partNote(col, o.pn)) ? "" : partNote(col, o.pn),
       matrixCategory: partCategory(o.pn),
       _i: i,
     });

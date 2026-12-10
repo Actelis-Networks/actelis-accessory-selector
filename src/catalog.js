@@ -1500,9 +1500,23 @@ export function buildSlots(device, sel = {}) {
   return dropUnpriced(slots);
 }
 
+// SFP speed rules for the G.hn lines (configured off the legacy path, so no
+// AutoRepeaterInfo SFP-Info to filter by). Speed classes match the pool's
+// sfpInfo: "100" (FE), "1000" (GE), "2500" (2.5G), "10GE" (10G).
+//  - GL9110C: 10G uplink only (Michal #6).
+//  - GL9104C: 2.5G uplink (or RJ-45).
+//  - GL830-16O / GL850L-16O: GE + 2.5G, 2.5G recommended, no 10G (Michal #12/#13).
+const LEGACY_OPTICS = [
+  { test: (m) => m.startsWith("GL9110"), allow: ["10GE"],               rec: ["10GE"], note: "10G uplink SFP+." },
+  { test: (m) => m.startsWith("GL9104"), allow: ["2500"],               rec: ["2500"], note: "2.5G uplink SFP (or use the RJ-45 uplink)." },
+  { test: (m) => m.startsWith("GL850L"), allow: ["100", "1000", "2500"], rec: ["2500"], note: "FE / GE / 2.5G SFP ports — 2.5G recommended." },
+  { test: (m) => m.startsWith("GL830"),  allow: ["1000", "2500"],        rec: ["2500"], note: "GE / 2.5G SFP ports — 2.5G recommended." },
+];
+
 // ── Fallback for devices absent from AutoRepeaterInfo (GL800/GL900/GL9000) ───
 function buildSlotsLegacy(device) {
   const { form, iface = {}, family } = device;
+  const m = (device.model || "").toUpperCase();
   const slots = [];
   const U = "Not in the Access data — verify before quoting.";
 
@@ -1536,9 +1550,27 @@ function buildSlotsLegacy(device) {
   else
     slots.push({ key:"mount", label:"Mounting", multi:false, options:[], note:"Integrated." });
 
-  if (iface.fiber)
-    slots.push({ key:"optics", label:"Optics (SFP)", multi:true,
-      options:curateOptions(device, (POOL["SFP"] || []).map(o => opt(o, "Optics (SFP)", "sfp"))), note:U });
+  if (iface.fiber) {
+    const rule = LEGACY_OPTICS.find(r => r.test(m));
+    let opts, note;
+    if (rule) {
+      // Restrict to the unit's actual SFP speeds and tag the recommended ones;
+      // no "conditional" badges on these (Michal #6/#13).
+      opts = (POOL["SFP"] || [])
+        .filter(s => rule.allow.includes(s.sfpInfo))
+        .map(o => {
+          const isRec = rule.rec.includes(o.sfpInfo);
+          return { ...opt(o, "Optics (SFP)", "sfp"),
+                   matrixStatus: isRec ? "OPT" : null, recommended: isRec,
+                   matrixNote: "", matrixCategory: "SFP" };
+        });
+      note = rule.note;
+    } else {
+      opts = curateOptions(device, (POOL["SFP"] || []).map(o => opt(o, "Optics (SFP)", "sfp")));
+      note = U;
+    }
+    slots.push({ key:"optics", label:"Optics (SFP)", multi:true, options: opts, note });
+  }
 
   if (iface.copper)
     slots.push({ key:"cabling", label:"Cabling", multi:true,
@@ -1557,16 +1589,19 @@ function buildSlotsLegacy(device) {
   // REQ/INC/OPT/COND badge in the UI.
   const accById = new Map();
   for (const a of matrixAccessoriesFor(device)) accById.set(a.pn, a);
-  const m = (device.model || "").toUpperCase();
   const coaxAgg = m.startsWith("GL9104") || m.startsWith("GL9110");
   const supp = [];
   if (m.startsWith("GL9104")) supp.push(...GL9104C_ACC);
   if (coaxAgg) supp.push(...GHN_COAX_ACC);
   for (const a of supp) if (!accById.has(a.pn)) accById.set(a.pn, a);
 
+  // The G.hn coax CPEs (GL93C, GL93C-W, GL91…) have no SFP cage — drop any
+  // SFP-category accessory the matrix suggests for them (Michal #22/#24).
+  const isCpe = family === "GL9000CPE" || family === "GL900CPE";
   const already = new Set(slots.flatMap(s => (s.options || []).map(o => o.pn)));
   const acc = [...accById.values()]
     .filter(a => !already.has(a.pn))
+    .filter(a => !(isCpe && (/\bSFP\b/i.test(a.category || "") || /\bSFP\b/i.test(a.desc || ""))))
     .map(a => ({ ...opt({ pn: a.pn, desc: a.desc }, "Accessories", "accessory"),
                  matrixStatus: a.status, recommended: true,
                  matrixNote: a.note || "", matrixCategory: a.category || "" }));
