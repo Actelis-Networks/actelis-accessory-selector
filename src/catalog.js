@@ -1572,7 +1572,11 @@ function buildSlotsLegacy(device) {
     slots.push({ key:"optics", label:"Optics (SFP)", multi:true, options: opts, note });
   }
 
-  if (iface.copper)
+  // GL91T is a G.hn-over-phoneline CPE — it has no DSL cable kit, so offer no
+  // cabling at all (Michal #23).
+  if (iface.copper && m.startsWith("GL91T"))
+    { /* no cabling slot */ }
+  else if (iface.copper)
     slots.push({ key:"cabling", label:"Cabling", multi:true,
       options:(POOL["ML600 Cable (No PFU)"] || []).map(o => opt(o, "Cabling", "cable")), note:U });
   else if (iface.coax)
