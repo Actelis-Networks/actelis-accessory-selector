@@ -48,9 +48,12 @@ t("ML684D New (PTP-D) → ML600D cable",    eq(pns(get("501RG3230"), "cabling"),
 t("GL5030X (ML5xx) → suppressed",     pns(get("506R61258"), "cabling").length === 0);
 
 group("Power pool (PN Type / Power Input / PoE suffix)");
-t("ML624 → PTP AC",                   eq(pns(get("501RG0046"), "power"), ["506R00006"]));
-t("ML684D New → DIN AC (non-PoE)",        eq(pns(get("501RG3230"), "power"), ["506R61181", "506R61185"]));
-t("ML684DLP-M (P-M) → PoE PSU",       eq(pns(get("501RG3358"), "power"), ["506R61191"]));
+// Power slot = PSU options followed by the DC power/ground harness where the
+// unit can be plant-fed (Michal #21), so compare the PSU portion only.
+const psusOf = (pn) => pns(get(pn), "power").filter((p) => p !== "504R20043");
+t("ML624 → PTP AC",                   eq(psusOf("501RG0046"), ["506R00006"]));
+t("ML684D New → DIN AC (non-PoE)",        eq(psusOf("501RG3230"), ["506R61181", "506R61185"]));
+t("ML684DLP-M (P-M) → PoE PSU",       eq(psusOf("501RG3358"), ["506R61191"]));
 t("GL5030X (Power Input 3) → PoE PSU",eq(pns(get("506R61258"), "power"), ["506R61191"]));
 t("GL6010X (Power Input 0) → builtin",pns(get("506R61287"), "power").length === 0);
 t("EMEA-only 506R61184 never offered",!pns(get("501RG3230"), "power").includes("506R61184"));
@@ -61,13 +64,29 @@ t("ML684D New (OEM NewD) → 504R60119",        eq(pns(get("501RG3230"), "craft"
 t("GL5030X (OEM NA) → no craft slot", slot(get("506R61258"), "craft") === undefined);
 
 group("Mounting");
-t("ML624 → ML600 Mounting pool",      pns(get("501RG0046"), "mount").length === 4);
+// ML600 mount pool is 4 kits, but the sleeve extension slide (502R05080) is
+// gated behind the rack sleeve, so the base mount slot shows 3 (Michal #16/#17).
+t("ML624 → 3 base mount kits (ext slide gated)", pns(get("501RG0046"), "mount").length === 3);
+t("ML624 → mount labels are friendly, not raw PNs",
+  slot(get("501RG0046"), "mount").options.every((o) => o.model !== o.pn));
+t("ML624 → sleeve extension hidden until rack sleeve chosen",
+  buildSlots(get("501RG0046")).find((s) => s.key === "mountext") === undefined);
+t("ML624 → sleeve extension appears once rack sleeve chosen",
+  eq((buildSlots(get("501RG0046"), { mount: "510R21070" })
+      .find((s) => s.key === "mountext") || { options: [] }).options.map((o) => o.pn), ["502R05080"]));
 t("ML684D New (DIN) → none",              pns(get("501RG3230"), "mount").length === 0);
 t("GL5030X (OEM NA) → none",          pns(get("506R61258"), "mount").length === 0);
 
-group("DC power cable");
-t("ML624 → ML600 DC cable",           pns(get("501RG0046"), "dccable").includes("504R20043"));
-t("GL5030X (ML5xx non-DC) → no slot", slot(get("506R61258"), "dccable") === undefined);
+group("DC power cable (merged into Power slot, Michal #21)");
+// The DC power/ground harness is now an alternative within the Power slot, not
+// a separate always-on cable line.
+t("ML624 → DC harness offered in Power slot",  pns(get("501RG0046"), "power").includes("504R20043"));
+t("ML624 → no separate dccable slot",          slot(get("501RG0046"), "dccable") === undefined);
+t("GL5030X (built-in feed) → no DC harness",   !pns(get("506R61258"), "power").includes("504R20043"));
+
+group("PoE power (Michal #10)");
+t("GL5020R-8J4F-P (PoE) → 48V PoE PSU only",   eq(pns(get("506R62106"), "power"), ["506R61191"]));
+t("GL5010-8J2F (non-PoE) → 24V PSUs, no PoE",  !pns(get("506R61252"), "power").includes("506R61191"));
 
 group("Coverage");
 const verified = DEVICES.filter(isVerified).length;

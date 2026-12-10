@@ -1112,7 +1112,7 @@ export const POWER = {
   DIN: [
     A("506R61181", "DIN PSU 24VDC",       "DIN-rail PSU 24VDC (no PoE)",      "power", "psu"),
     A("506R61185", "DIN PSU 24VDC +US",   "DIN-rail PSU 24VDC + US cables",   "power", "psu"),
-    A("506R61191", "DIN PSU 48VDC PoE",   "DIN-rail PSU 48VDC with PoE",      "power", "psu", { poe:true }),
+    A("506R61191", "DIN PSU 48VDC PoE",   "DIN-rail PSU 48VDC with PoE",      "power", "psu", "ACCESSORY", { poe:true }),
   ],
   GL900: [
     A("506R00008",  "AC/DC PSU", "AC-DC PSU for GL900 (US/EU)", "power", "psu"),
@@ -1433,30 +1433,47 @@ export function buildSlots(device, sel = {}) {
   if (device.form === "chassis") return buildChassisSlots(device, sel);
 
   // ── POWER ────────────────────────────────────────────────────────────────
+  // The AC/DC adapter and the DC power/ground harness are alternative power-feed
+  // methods (mains vs a −48 V plant), so they share one single-select Power slot
+  // rather than the harness showing as an always-on extra cable (Michal #21).
   const { pool: psus, note: pnote } = powerPoolFor(a);
+  const dc = dcCableFor(a, device);
+  const dcAvail = dc.length > 0 && a.powerInput !== 0;
   if (device.form === "chassis") {
     slots.push({ key:"power", label:"Power", multi:false, options:[],
       note:"Shelf-powered. Configure PSU modules in the chassis build." });
   } else {
-    slots.push({ key:"power", label:"Power", multi:false,
-      options: psus.map(o => opt(o, "Power", "psu")),
-      note: pnote || (psus.length ? "" : "No AC adapter listed for this unit.") });
-  }
-
-  // ── DC POWER CABLE (wizard's CODCPower checkbox) ─────────────────────────
-  const dc = dcCableFor(a, device);
-  if (dc.length && a.powerInput !== 0) {
-    slots.push({ key:"dccable", label:"DC power cable", multi:false,
-      options: dc.map(o => opt(o, "DC power cable", "cable")),
-      note:"Optional — only when feeding the unit from a DC plant." });
+    const powerOpts = [
+      ...psus.map(o => opt(o, "Power", "psu")),
+      ...(dcAvail ? dc.map(o => opt(o, "Power", "cable")) : []),
+    ];
+    const note = pnote
+      || (powerOpts.length
+          ? (dcAvail && psus.length
+              ? "Choose the AC/DC adapter, or the DC power/ground harness for a −48 V plant feed."
+              : "")
+          : "No AC adapter listed for this unit.");
+    slots.push({ key:"power", label:"Power", multi:false, options: powerOpts, note });
   }
 
   // ── MOUNTING ──────────────────────────────────────────────────────────────
   const mounts = mountsFor(a, device);
+  const mountOpt = (o) => { const x = opt(o, "Mounting", "mount");
+    return MOUNT_LABELS[o.pn] ? { ...x, model: MOUNT_LABELS[o.pn] } : x; };
   if (mounts.length) {
+    // The sleeve extension slide kit bolts onto the rack sleeve, so keep it out
+    // of the main (single-select) mount list and expose it only once the rack
+    // sleeve is the chosen mount (Michal #17).
+    const base = mounts.filter(o => o.pn !== SLEEVE_EXT_PN);
     slots.push({ key:"mount", label:"Mounting", multi:false,
-      options: mounts.map(o => opt(o, "Mounting", "mount")),
+      options: base.map(mountOpt),
       note:"A 2-slot kit holds two units." });
+    const ext = mounts.find(o => o.pn === SLEEVE_EXT_PN);
+    if (ext && sel.mount === SLEEVE_PN) {
+      slots.push({ key:"mountext", label:"Rack sleeve extension", multi:false,
+        options: [mountOpt(ext)],
+        note:"Optional rear-access extension — fits onto the rack sleeve kit." });
+    }
   } else {
     slots.push({ key:"mount", label:"Mounting", multi:false, options:[],
       note: a.type === "PTP-D" ? "35 mm DIN-rail clip integrated."
@@ -1513,6 +1530,18 @@ const LEGACY_OPTICS = [
   { test: (m) => m.startsWith("GL830"),  allow: ["1000", "2500"],        rec: ["2500"], note: "GE / 2.5G SFP ports — 2.5G recommended." },
 ];
 
+// Friendly short labels for the shared mounting-kit part numbers, so the ARI
+// path shows readable names ("Rack Sleeve Kit") rather than raw PNs, matching
+// the legacy GL800 path (Michal #16).
+const MOUNT_LABELS = {
+  "510R21070": "Rack Sleeve Kit",
+  "510R21080": "Wall Mount Kit",
+  "510R50955": "Wall Mount Kit (flat-faced)",
+  "502R05080": "Sleeve Extension Slide Kit",
+};
+const SLEEVE_PN = "510R21070";       // rack mount sleeve
+const SLEEVE_EXT_PN = "502R05080";   // sleeve extension slide kit (add-on)
+
 // ── Fallback for devices absent from AutoRepeaterInfo (GL800/GL900/GL9000) ───
 function buildSlotsLegacy(device) {
   const { form, iface = {}, family } = device;
@@ -1535,8 +1564,10 @@ function buildSlotsLegacy(device) {
       options: family === "GL900CPE" ? POWER.GL900 : [],
       note: family === "GL900CPE" ? U : "" });
   } else if (form === "din" || form === "inpole") {
+    // PoE units (GL5xxx-P, GL7000-P, …) take only the 48V/240W PoE PSU — not
+    // the 24V no-PoE adapters (Michal #10). Non-PoE units take the 24V ones.
     slots.push({ key:"power", label:"Power", multi:false,
-      options: iface.poe ? POWER.DIN : POWER.DIN.filter(p => !p.poe), note:U });
+      options: iface.poe ? POWER.DIN.filter(p => p.poe) : POWER.DIN.filter(p => !p.poe), note:U });
   } else if (family === "GL800") {
     slots.push({ key:"power", label:"Power", multi:false, options:POWER.GL800, note:U });
   } else if (family === "GL900HE") {
