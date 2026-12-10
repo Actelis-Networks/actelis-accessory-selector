@@ -88,6 +88,17 @@ group("PoE power (Michal #10)");
 t("GL5020R-8J4F-P (PoE) → 48V PoE PSU only",   eq(pns(get("506R62106"), "power"), ["506R61191"]));
 t("GL5010-8J2F (non-PoE) → 24V PSUs, no PoE",  !pns(get("506R61252"), "power").includes("506R61191"));
 
+group("Rear-access MLU cabling (Michal #2)");
+// Rear-access (…DR) cards take the 128-pin DIN rear-access copper-loop cable;
+// front (…DF) cards keep the FCI-connector cable.
+const chCable = (pn) => pns(get(pn), "chassiscable");
+t("MLU-32DR (device) → DIN rear-access cables",
+  eq(chCable("503R20232"), ["504R60060", "504R60062", "504R60063"]));
+t("MLU-64DR (device) → DIN rear-access cables",
+  eq(chCable("503R20264"), ["504R60060", "504R60062", "504R60063"]));
+t("MLU-32DF (device) → not the rear-access cables",
+  !(chCable("503R20132") || []).includes("504R60060"));
+
 group("Coverage");
 const verified = DEVICES.filter(isVerified).length;
 t(`${verified}/${DEVICES.length} devices backed by AutoRepeaterInfo`, verified === 74);

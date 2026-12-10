@@ -1450,11 +1450,23 @@ function buildChassisSlots(device, sel = {}) {
   return dropUnpriced(slots);
 }
 
+// Rear-access (…DR / …ER) MLU cards don't terminate at the front of the card.
+// Copper pairs land on the chassis rear panel via the 128-pin DIN copper-loop
+// cable (price list: "Used for CHS-200/CHS-2000B Rear Access"), so they take a
+// different cable from the front (DF, FCI-connector) cards (Michal #2).
+const REAR_COPPER_LOOP = [
+  { pn: "504R60060", desc: "64-pair DIN rear-access copper loop, 25 ft" },
+  { pn: "504R60062", desc: "64-pair DIN rear-access copper loop, 100 ft" },
+  { pn: "504R60063", desc: "64-pair DIN rear-access copper loop, 150 ft" },
+];
+
 // The MDF cable family for a chosen MLU card. Wizard rule (per MLU Description):
+//   …DR / Rear Access → the 128-pin DIN rear-access copper-loop cable
 //   MLU-32EF → the 32EF cable, two per card · MLU-64Dx → the 64DF cable
 //   everything else → the 32DF cable. NA uses the US-length variants.
 export function chassisCablesFor(mluDesc) {
   const d = mluDesc || "";
+  if (/DR\b|Rear Access/i.test(d)) return { pool: REAR_COPPER_LOOP, perCard: 1 };
   if (/MLU-32EF/.test(d)) return { pool: POOL["MLU-32EF Cable US"] || [], perCard: 2 };
   if (/64/.test(d))       return { pool: POOL["MLU-64DF Cable US"] || [], perCard: 1 };
   return { pool: POOL["MLU-32DF Cable US"] || [], perCard: 1 };
