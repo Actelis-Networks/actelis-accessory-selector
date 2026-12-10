@@ -1523,12 +1523,20 @@ export function buildSlots(device, sel = {}) {
   }
 
   // ── OPTICS (SFP) ──────────────────────────────────────────────────────────
-  const sfps = sfpsFor(a.sfpInfo);
+  let sfps = sfpsFor(a.sfpInfo);
+  let sfpLabel = a.sfpInfo;
+  // GL7000 industrial switches also take 2.5G SFPs, which their
+  // AutoRepeaterInfo SFP-Info ("100/1000") omits (Michal #9). They have no 10G.
+  if (device.family === "GL7000") {
+    const want = new Set(["100", "1000", "2500"]);
+    sfps = (POOL["SFP"] || []).filter(s => want.has(s.sfpInfo));
+    sfpLabel = "100/1000/2500";
+  }
   if (sfps.length) {
     const cap = a.sfpQty && a.sfpQty > 0 ? a.sfpQty : 1;
     slots.push({ key:"optics", label:"Optics (SFP)", multi:true, maxQty:cap,
       options: curateOptions(device, sfps.map(o => opt(o, "Optics (SFP)", "sfp"))),
-      note:`${a.sfpInfo} ports · up to ${cap} SFP${cap > 1 ? "s" : ""}.` });
+      note:`${sfpLabel} ports · up to ${cap} SFP${cap > 1 ? "s" : ""}.` });
   } else {
     slots.push({ key:"optics", label:"Optics (SFP)", multi:false, options:[],
       note:"No SFP cage on this unit." });
@@ -1648,6 +1656,17 @@ function buildSlotsLegacy(device) {
     } else {
       opts = curateOptions(device, (POOL["SFP"] || []).map(o => opt(o, "Optics (SFP)", "sfp")));
       note = U;
+    }
+    // The GL901CS G.hn coax SFP belongs with the GL9110C under Optics, not as a
+    // loose accessory or a selectable headend device (Michal #5). It is the
+    // required coax-side SFP, so list it first and keep the 10G uplink below.
+    if (m.startsWith("GL9110")) {
+      opts = [
+        { ...opt({ pn: "506R61335" }, "Optics (SFP)", "sfp"),
+          matrixStatus: "REQ", recommended: true, matrixNote: "", matrixCategory: "SFP" },
+        ...opts,
+      ];
+      note = "GL901CS coax SFP (required) + 10G uplink SFP+.";
     }
     slots.push({ key:"optics", label:"Optics (SFP)", multi:true, options: opts, note });
   }
