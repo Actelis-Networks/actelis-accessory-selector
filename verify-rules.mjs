@@ -5,7 +5,7 @@
 //  behaviour. Run this after regenerating ari.js or editing the engine; a
 //  failure means the web tool and the Access tool would quote differently.
 // ════════════════════════════════════════════════════════════════════════════
-import { DEVICES, buildSlots, isVerified, priceOf, PN_CATEGORY, CATEGORY_FILTER, CATEGORIES, ML600_SUBFAMILY } from "./src/catalog.js";
+import { DEVICES, buildSlots, isVerified, priceOf, PN_CATEGORY, CATEGORY_FILTER, CATEGORIES, ML600_SUBFAMILY, NOT_DEVICE } from "./src/catalog.js";
 
 let pass = 0, fail = 0;
 // Fixtures are pinned by part number, not model name. Model names are not
@@ -90,10 +90,14 @@ group("Catalog completeness");
 // This is the class of bug that hid ML6916EL: the device list was hand-written,
 // so a product could be on the price list with full rules and still be absent.
 t("ML6916EL (501RG0115) is in the catalog", DEVICES.some((d) => d.pn === "501RG0115"));
-t("every device-category part on the price list is a device",
+t("every device-category part on the price list is a device (unless excluded)",
   Object.entries(PN_CATEGORY)
-    .filter(([, c]) => CATEGORY_FILTER[c])
+    .filter(([pn, c]) => CATEGORY_FILTER[c] && !NOT_DEVICE.has(pn))
     .every(([pn]) => DEVICES.some((d) => d.pn === pn)));
+t("GL800 is trimmed to the two current units",
+  ["501RG0139", "501RG0134"].every((pn) => DEVICES.some((d) => d.pn === pn))
+  && !DEVICES.some((d) => d.pn === "501RG0145" || d.pn === "501RG0189"));
+t("GL901CS is not a selectable device", !DEVICES.some((d) => d.pn === "506R61335"));
 t("no duplicate part numbers",
   new Set(DEVICES.map((d) => d.pn)).size === DEVICES.length);
 t("no duplicate model names",

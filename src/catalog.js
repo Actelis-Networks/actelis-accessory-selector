@@ -1074,7 +1074,21 @@ function deriveCategories() {
 // gen_devices.py). Price, datasheet and filter tab are attached here so those
 // three concerns stay in one place; a part with no datasheet PDF on the price
 // list falls back to its product-family page.
-export const DEVICES = DEVICE_ROWS.map(d => ({
+// Part numbers that must NOT appear as selectable devices (they stay in the
+// price list and remain available as accessories/optics):
+//  - GL800 units that are last-time-buy or only available H2 2027; the current
+//    Commercial release offers only GL830-16O (501RG0139) and GL850L-16O
+//    (501RG0134). (Michal review, Dec 2026.)
+//  - GL901CS (506R61335) is GL9110C's G.hn coax SFP, not a head-end device — it
+//    appears under GL9110C's optics/accessories instead.
+export const NOT_DEVICE = new Set([
+  "501RG0135", "501RG0140", "501RG0142", "501RG0143", "501RG0144", // GL850L-16R, GL830-8O, GL850L-8R, GL830-16R, GL830-8R
+  "501RG0145", "501RG0146", "501RG0151",                           // GL820-2B, GL820-4B, GL820LP-4B
+  "501RG0186", "501RG0188", "501RG0189",                           // GL880LP-4B, GL880P-4B, GL880-4B
+  "506R61335",                                                     // GL901CS (coax SFP)
+]);
+
+export const DEVICES = DEVICE_ROWS.filter(d => !NOT_DEVICE.has(d.pn)).map(d => ({
   ...d,
   cat: filterOf(d.pn, d.model),
   datasheet: datasheetOf(d.pn) || ds(d.family),
@@ -1495,10 +1509,17 @@ function buildSlotsLegacy(device) {
   if (iface.powerBuiltIn) {
     slots.push({ key:"power", label:"Power", multi:false, options:[],
       note:`Power built in (${iface.powerBuiltIn}).` });
+  } else if (family === "GL9000HE") {
+    // GL9110C is AC powered (no external PSU); GL9104C ships with its power
+    // adaptor in the box — so neither offers a power supply line.
+    slots.push({ key:"power", label:"Power", multi:false, options:[],
+      note: (device.model || "").toUpperCase().startsWith("GL9104")
+        ? "Power adaptor included in the box."
+        : "AC powered — no external power supply required." });
   } else if (form === "cpe") {
     slots.push({ key:"power", label:"Power", multi:false,
       options: family === "GL900CPE" ? POWER.GL900 : [],
-      note: family === "GL900CPE" ? U : "Line-powered from headend." });
+      note: family === "GL900CPE" ? U : "" });
   } else if (form === "din" || form === "inpole") {
     slots.push({ key:"power", label:"Power", multi:false,
       options: iface.poe ? POWER.DIN : POWER.DIN.filter(p => !p.poe), note:U });

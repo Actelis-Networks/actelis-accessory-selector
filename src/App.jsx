@@ -1199,7 +1199,7 @@ export default function App() {
             <div style={{ marginTop: 14 }}>
               <div style={{ fontSize: 13, fontWeight: 600, color: C.ink, marginBottom: 4 }}>Project label (optional)</div>
               <input value={project} onChange={e => setProject(e.target.value)}
-                     placeholder="e.g. City of Springfield — ITS Phase 2"
+                     placeholder="e.g. City project — ITS Phase 2"
                      style={{ width: "100%", padding: "9px 10px", border: `1px solid ${C.border}`,
                               borderRadius: 8, fontSize: 14, color: C.ink, fontFamily: font }} />
             </div>
