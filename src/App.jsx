@@ -604,6 +604,24 @@ function QuickSearch({ onPick, current }) {
 //  in-progress configuration) so a quantity edit or a removal in the combined
 //  BOM is routed back to the right device's configuration.
 // ═════════════════════════════════════════════════════════════════════════════
+
+// A stable identity for a device + its accessory configuration, independent of
+// quantity and of object key order. Two committed blocks with the same key are
+// the same line item and are merged into one row with a combined quantity
+// instead of appearing twice (Michal #8).
+function configKey(device, sel = {}, singleQty = {}) {
+  const norm = (obj) => {
+    const out = {};
+    for (const k of Object.keys(obj || {}).sort()) {
+      const v = obj[k];
+      out[k] = Array.isArray(v)
+        ? v.map(x => [x.pn, x.qty]).sort((a, b) => (a[0] < b[0] ? -1 : 1))
+        : v;
+    }
+    return out;
+  };
+  return JSON.stringify({ pn: device.pn, sel: norm(sel), sq: norm(singleQty) });
+}
 function rowsForConfig({ device, sel, deviceQty, singleQty }, itemId) {
   if (!device) return [];
   const slots = buildSlots(device, sel);
@@ -877,8 +895,17 @@ export default function App() {
   // so the next device can be built. Nothing is lost — it moves into the BOM.
   const addToQuote = () => {
     if (!device) return;
-    const id = nextIdRef.current++;
-    setItems(list => [...list, { id, device, sel, deviceQty, singleQty }]);
+    // Merge into an existing block with the identical device + configuration,
+    // bumping its quantity, rather than adding a duplicate block (Michal #8).
+    const key = configKey(device, sel, singleQty);
+    const dup = items.find(it => configKey(it.device, it.sel, it.singleQty) === key);
+    if (dup) {
+      setItems(list => list.map(it =>
+        it.id === dup.id ? { ...it, deviceQty: it.deviceQty + deviceQty } : it));
+    } else {
+      const id = nextIdRef.current++;
+      setItems(list => [...list, { id, device, sel, deviceQty, singleQty }]);
+    }
     reset();
     scrollTop();
   };

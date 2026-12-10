@@ -1368,7 +1368,39 @@ const dropUnpriced = (slots) => {
   return slots;
 };
 
+// Build uplink-SFP options for an SDU part number (shared by the SDU-as-device
+// and the SDU-card-in-a-chassis paths).
+function sduSfpOptions(sduPn) {
+  const allow = SDU_SFP[sduPn] || ["100", "1000"];
+  return (POOL["SFP"] || [])
+    .filter(s => allow.includes(s.sfpInfo))
+    .map(o => opt(o, "Optics (SFP)", "sfp"));
+}
+
 function buildChassisSlots(device, sel = {}) {
+  const model = (device.model || "").toUpperCase();
+
+  // An MLU or SDU chosen as the top-level device is a card, not a shelf, so it
+  // must not offer the shelf's SDU/MLU card slots (Michal #19).
+  if (model.startsWith("MLU")) {
+    // A line card still needs its own MDF cable.
+    const { pool, perCard } = chassisCablesFor(device.model || "");
+    const slots = [];
+    if (pool.length)
+      slots.push({ key: "chassiscable", label: "MDF cable", multi: true,
+        options: pool.map(o => optCard(o, "MDF cable", "cable")),
+        note: perCard > 1 ? "Two cables per line card." : "One cable per line card." });
+    return dropUnpriced(slots);
+  }
+  if (model.startsWith("SDU")) {
+    // An SDU has fiber uplinks — offer its SFPs (Michal #20).
+    const sfps = sduSfpOptions(device.pn);
+    return dropUnpriced(sfps.length
+      ? [{ key: "optics", label: "Uplink SFPs", multi: true, options: sfps,
+           note: "Uplink SFPs for this SDU." }]
+      : []);
+  }
+
   const is2000 = /2000/.test(device.model || "");
   const mluSlots = is2000 ? 4 : 2;
 
@@ -1390,6 +1422,15 @@ function buildChassisSlots(device, sel = {}) {
       options: mlu.map(o => optCard(o, "MLU", "card")),
       note: `Up to ${mluSlots} line cards in this shelf.` },
   ];
+
+  // SDU uplink SFPs: shown once an SDU card is selected (Michal #1). sel.sdu is
+  // the chosen SDU's part number (the SDU slot is single-select).
+  if (sel.sdu) {
+    const sfps = sduSfpOptions(sel.sdu);
+    if (sfps.length)
+      slots.push({ key: "optics", label: "SDU uplink SFPs", multi: true,
+        options: sfps, note: "Uplink SFPs for the selected SDU." });
+  }
 
   // The MDF cable depends on which MLU is chosen, so it only appears once one is
   // picked. A 32EF card takes two cables per card; the others take one.
@@ -1541,6 +1582,14 @@ const MOUNT_LABELS = {
 };
 const SLEEVE_PN = "510R21070";       // rack mount sleeve
 const SLEEVE_EXT_PN = "502R05080";   // sleeve extension slide kit (add-on)
+
+// Uplink SFP speed classes each SDU exposes (per its datasheet). SDU-450 has
+// FE/GE uplinks; the -450G variant adds GE/2.5GE. Used to offer the right SFPs
+// when an SDU is chosen — as a device or as a card in a chassis (Michal #1/#20).
+const SDU_SFP = {
+  "503R60042": ["100", "1000"],          // SDU-450  : 4x FE/GE
+  "503R60043": ["100", "1000", "2500"],  // SDU-450G : 4x FE/GE + 4x GE/2.5GE
+};
 
 // ── Fallback for devices absent from AutoRepeaterInfo (GL800/GL900/GL9000) ───
 function buildSlotsLegacy(device) {
